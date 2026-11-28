@@ -1,0 +1,38 @@
+# Projet Xcode décrit en texte : le Mac de GitHub Actions le génère avec XcodeGen (pas besoin de Mac chez soi).
+name: MotoDash
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  MotoDash:
+    type: application
+    platform: iOS
+    sources:
+      - MotoDash
+    info:
+      path: MotoDash/Info.plist
+      properties:
+        CFBundleDisplayName: MotoDash
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: "La caméra sert à scanner le QR code affiché par le tableau de bord."
+        NSLocalNetworkUsageDescription: "Le réseau local sert à envoyer l'image au tableau de bord de la moto."
+        NSBonjourServices:
+          - _EasyConn._tcp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.motodash.app
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""

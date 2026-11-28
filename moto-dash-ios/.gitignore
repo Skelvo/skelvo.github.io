@@ -1,0 +1,6 @@
+# Générés par XcodeGen / xcodebuild
+MotoDash.xcodeproj/
+MotoDash/Info.plist
+build/
+out/
+*.ipa

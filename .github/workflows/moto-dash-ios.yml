@@ -1,0 +1,52 @@
+name: MotoDash iOS
+
+# Compile l'appli iPhone sur un Mac de GitHub et publie un MotoDash.ipa NON signé
+# (Sideloadly le signe ensuite avec l'identifiant Apple, depuis un PC).
+on:
+  push:
+    paths:
+      - "moto-dash-ios/**"
+      - ".github/workflows/moto-dash-ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: moto-dash-ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        run: xcodegen generate
+
+      - name: Compiler (iphoneos, sans signature)
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project MotoDash.xcodeproj \
+            -target MotoDash \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Emballer en .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Release-iphoneos/MotoDash.app out/Payload/
+          cd out && zip -qry MotoDash.ipa Payload
+          ls -lh MotoDash.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MotoDash-ipa
+          path: moto-dash-ios/out/MotoDash.ipa
+          retention-days: 30
