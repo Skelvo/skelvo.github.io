@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8" />
+<script>/* Retour au bon endroit : la page reste cachée le temps de se placer (voir assets/app.js) */
+try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&!location.hash&&(!n||n.type==='navigate')){document.documentElement.classList.add('sk-restoring');setTimeout(function(){document.documentElement.classList.remove('sk-restoring')},1500)}}catch(e){}</script>
+<style>.sk-restoring body{visibility:hidden}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Barre d'objectif gratuite pour Twitch (subs, bits) — Skelvo Stream</title>
+<meta name="description" content="Barre d'objectif animée pour ton stream : abonnements, bits ou objectif manuel. Se met à jour toute seule. Gratuit, pour OBS et Streamlabs." />
+<link rel="canonical" href="https://skelvo.fr/skelvo-stream/objectif/">
+<meta name="theme-color" content="#0c0b14">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skelvo Stream">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css?v=16">
+<style>
+  .sw{ display: flex; align-items: center; padding: 0 5px; }
+  .sw i{ display: block; height: 8px; width: 100%; border-radius: 9px; background: linear-gradient(90deg, #a78bfa 60%, #2a2735 60%); }
+  .sw-thin i{ height: 3px; }
+  .sw-inside i{ height: 16px; }
+  .sw-card{ background: #19171f; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark"></span>Skelvo Stream <small data-i18n="brand.sub">outils gratuits pour streamers</small></a>
+    <nav class="topnav"><a href="../" data-i18n="nav.all">Tous les outils</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="editor-head">
+    <h1 data-i18n="objectif.title">Barre d'objectif</h1>
+    <p data-i18n="objectif.lead">Objectif d'abonnés, de bits ou n'importe quoi d'autre : la barre se remplit toute seule pendant ton live, avec des confettis quand c'est atteint.</p>
+  </div>
+
+  <div class="editor">
+    <form class="panel settings" id="settings" autocomplete="off">
+      <fieldset>
+        <legend>Ton objectif</legend>
+        <label class="field"><span data-i18n="chat.channel.label">Nom de ta chaîne Twitch</span><input type="text" name="ch" maxlength="25" placeholder="ex. kameto" spellcheck="false" autocapitalize="off"></label>
+        <label class="field"><span>Ce qui fait avancer la barre</span><select name="type"><option value="subs">Abonnements (y compris les subs offerts)</option><option value="bits">Bits</option><option value="manual">Manuel (commandes des modos)</option></select></label>
+        <label class="field"><span>Titre</span><input type="text" name="label" value="Objectif abonnés" placeholder="" maxlength="40" ></label>
+        <div class="row2"><label class="field"><span>Objectif</span><input type="text" name="target" value="50" placeholder="" maxlength="9" inputmode="numeric"></label><label class="field"><span>Déjà atteint</span><input type="text" name="start" value="0" placeholder="" maxlength="9" inputmode="numeric"></label></div>
+      </fieldset>
+      <fieldset>
+        <legend>Mise en page</legend>
+        <div class="choices">
+          <div class="choice"><input type="radio" name="style" id="style-bar" value="bar" checked><label for="style-bar"><span class="sw sw-bar"><i></i></span><span>Barre</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-inside" value="inside"><label for="style-inside"><span class="sw sw-inside"><i></i></span><span>Texte dedans</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-thin" value="thin"><label for="style-thin"><span class="sw sw-thin"><i></i></span><span>Fine</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-card" value="card"><label for="style-card"><span class="sw sw-card"><i></i></span><span>Carte</span></label></div>
+        </div>
+        <div class="field"><span>Icône à côté du titre (facultatif)</span><input type="text" name="img" value="" placeholder="Lien https ou Importer" data-image="128" spellcheck="false"></div>
+        <label class="check"><input type="checkbox" name="pct" checked><span>Afficher le pourcentage</span></label>
+        <label class="check"><input type="checkbox" name="shine" checked><span>Reflet animé sur la barre</span></label>
+        <label class="field"><span><span>Taille</span><output for="f-fs" data-unit=" px"></output></span><input type="range" id="f-fs" name="fs" min="14" max="60" value="26"></label>
+      </fieldset>
+      <div data-theme-panel="minimal"></div>
+      <fieldset>
+        <legend>Commande</legend>
+        <label class="field"><span>Nom de la commande</span><input type="text" name="cmd" value="objectif" placeholder="" maxlength="20" spellcheck="false" autocapitalize="off"></label>
+      </fieldset>
+      <fieldset><button type="button" class="btn ghost small" id="reset" data-i18n="reset">Tout remettre par défaut</button></fieldset>
+    </form>
+
+    <div class="preview-col">
+      <div class="panel">
+        <div class="preview-bar">
+          <div class="title"><span class="live-dot"></span><span data-i18n="preview">Aperçu en direct</span></div>
+          <div class="seg" id="mode" role="group" aria-label="Source de l'aperçu">
+            <button type="button" data-mode="demo" aria-pressed="true" data-i18n="mode.demo">Démo</button>
+            <button type="button" data-mode="live" data-i18n="mode.mine">Ma chaîne</button>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage" id="stage">
+            <div class="fake-game"></div>
+            <div class="canvas" id="canvas"><iframe id="preview" title="Aperçu"></iframe></div>
+          </div>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="panel output">
+        <h2 data-i18n="out.title">Ton lien pour OBS</h2>
+        <div class="url-row">
+          <input type="text" id="url" readonly aria-label="Lien de l'overlay">
+          <button type="button" class="btn" id="copy" data-i18n="copy">Copier</button>
+        </div>
+        <ol class="steps">
+          <li><span data-i18n="frame.step1">Dans OBS, clique sur <b>+</b> dans <b>Sources</b>, puis choisis <b>Navigateur</b>.</span></li>
+          <li><span><span data-i18n="frame.step2">Colle le lien dans <b>URL</b> et règle la taille sur</span> <b id="size-txt">800 × 160</b>.</span></li>
+          <li><span>La progression est mémorisée dans OBS et repart d'où elle en était au prochain live.</span></li>
+        </ol>
+        <ul class="cmds" id="cmds"></ul>
+        <div class="tip">Pour suivre deux objectifs (abonnés et bits par exemple), crée deux sources avec des commandes différentes.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span data-i18n="foot.free">Skelvo Stream, 100 % gratuit. Fait par <a href="https://skelvo.fr/">Skelvo</a>.</span>
+    <a href="../" data-i18n="foot.all">Tous les outils</a>
+  </div>
+</footer>
+
+<script src="../assets/packs.js?v=1"></script>
+<script src="../assets/lang-en.js?v=2"></script>
+<script src="../assets/app.js?v=28"></script>
+<script>
+(function(){
+  'use strict';
+  SK.stage({ stage: document.getElementById('stage'), canvas: document.getElementById('canvas'),
+    buttons: document.querySelectorAll('#ratio button'),
+    sizeTxt: document.getElementById('size-txt'), storageKey: 'sk-objectif-size', def: { w: 800, h: 160 } });
+  SK.watchStatus(document.getElementById('status'));
+  var withDemo = SK.demoSwitch(document.querySelectorAll('#mode button'), function(){ ed.update(); });
+  var cmds = document.getElementById('cmds');
+  function showCmds(p){
+    var n = '!' + (p.cmd || 'objectif').toLowerCase().replace(/^!/, '');
+    cmds.textContent = '';
+    [[n + ' +5', SK.tr('ajoute 5')], [n + ' -2', SK.tr('retire 2')], [n + ' = 20', SK.tr('règle la progression à 20')], [n + ' reset', SK.tr('revient à la valeur de départ')]].forEach(function(r){
+      var li = document.createElement('li'), c = document.createElement('code');
+      c.textContent = r[0]; li.appendChild(c); li.appendChild(document.createTextNode(r[1])); cmds.appendChild(li);
+    });
+  }
+  var ed = SK.overlayEditor({
+    form: document.getElementById('settings'),
+    iframe: document.getElementById('preview'),
+    overlay: 'overlay.html',
+    storageKey: 'sk-objectif',
+    urlInput: document.getElementById('url'),
+    copyBtn: document.getElementById('copy'),
+    resetBtn: document.getElementById('reset'),
+    previewParams: function(p){ return withDemo(p); },
+    onChange: function(p){ showCmds(p); }
+  });
+
+})();
+</script>
+</body>
+</html>

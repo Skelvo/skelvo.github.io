@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8" />
+<script>/* Retour au bon endroit : la page reste cachée le temps de se placer (voir assets/app.js) */
+try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&!location.hash&&(!n||n.type==='navigate')){document.documentElement.classList.add('sk-restoring');setTimeout(function(){document.documentElement.classList.remove('sk-restoring')},1500)}}catch(e){}</script>
+<style>.sk-restoring body{visibility:hidden}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Skelvo Stream — outils gratuits pour streamers</title>
+<meta name="description" content="Cadres caméra animés, tchat Twitch à l'écran et bien plus : des outils gratuits pour OBS et Streamlabs. Sans compte, sans filigrane." />
+<link rel="canonical" href="https://skelvo.fr/skelvo-stream/">
+<meta name="theme-color" content="#0c0b14">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skelvo Stream">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skelvo Stream">
+<meta property="og:title" content="Skelvo Stream — outils gratuits pour streamers">
+<meta property="og:description" content="Cadres caméra animés, tchat Twitch à l'écran et bien plus. Gratuit, sans compte, sans filigrane.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=16">
+<style>
+  .hero{ position: relative; overflow: hidden; padding: 84px 0 70px; }
+  .hero::before{
+    content: ""; position: absolute; inset: -20% -10% auto; height: 120%;
+    background:
+      radial-gradient(40% 50% at 20% 30%, rgba(155,92,255,.35), transparent 70%),
+      radial-gradient(35% 45% at 80% 20%, rgba(75,225,195,.22), transparent 70%),
+      radial-gradient(30% 40% at 60% 80%, rgba(255,92,138,.18), transparent 70%);
+    pointer-events: none;
+  }
+  .hero .wrap{ position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  @media (max-width: 900px){ .hero .wrap{ grid-template-columns: 1fr; } .hero{ padding-top: 48px; } }
+  .kicker{ display: inline-flex; gap: 8px; align-items: center; font: 600 .82rem 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: .1em; color: var(--accent-2); background: rgba(75,225,195,.1); border: 1px solid rgba(75,225,195,.25); border-radius: 999px; padding: 6px 12px; }
+  .hero h1{ font-size: clamp(2.3rem, 5.6vw, 4.2rem); line-height: 1.02; margin: 18px 0 0; font-weight: 700; }
+  /* « gratuitement » : dégradé qui défile en boucle (début et fin de même couleur = pas de saut) */
+  .hero h1 em{ font-style: normal; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--hot), var(--accent)); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 5s linear infinite; display: inline-block; }
+  @keyframes shimmer{ from{ background-position: 0% 50%; } to{ background-position: 200% 50%; } }
+  @media (prefers-reduced-motion: reduce){ .hero h1 em{ animation: none; } }
+  .hero p.lead{ color: var(--muted); font-size: 1.12rem; max-width: 50ch; margin: 18px 0 28px; }
+  .hero .cta{ display: flex; gap: 12px; flex-wrap: wrap; }
+  .perks{ display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px; color: #d9d3f0; font-size: .92rem; list-style: none; padding: 0; }
+  .perks li::before{ content: "✓"; color: var(--accent-2); font-weight: 700; margin-right: 6px; }
+
+  /* Démo vivante : le vrai overlay du cadre, en petit */
+  .hero-demo{ position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: #08070d; border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgba(155,92,255,.5); }
+  .hero-demo .fake-game{ position: absolute; inset: 0; }
+  /* La démo est dessinée à taille fixe (1280 × 800) puis réduite : mêmes proportions sur téléphone et sur ordinateur */
+  .hero-demo .scene{ position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; }
+  .hero-demo .cam{ position: absolute; right: 56px; bottom: 64px; width: 560px; height: 315px; }
+  .hero-demo .cam .pic{ position: absolute; inset: 30px; border-radius: 20px; /* = marge du cadre (lueur 16 × 1,6) + moitié de son épaisseur (8) : le visage tombe pile dans le cadre */ background: radial-gradient(80% 90% at 50% 20%, #3a3556, #15131f); overflow: hidden; }
+  .hero-demo .cam .pic svg{ position: absolute; left: 50%; bottom: 0; width: 46%; transform: translateX(-50%); }
+  .hero-demo .cam iframe, .hero-demo .chat iframe{ position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .hero-demo .chat{ position: absolute; left: 32px; top: 28px; bottom: 28px; width: 500px; }
+
+  .tools{ padding: 30px 0 70px; }
+  /* « Débuter le stream » : le bloc le plus mis en avant de l'accueil */
+  .btn-start{ background: linear-gradient(135deg, #ff5fa2, #9b5cff 55%, #4be1c3); box-shadow: 0 10px 30px -10px rgba(155,92,255,.8); }
+  .btn-start:hover{ filter: brightness(1.08); }
+  .btn.big{ font-size: 1.08rem; padding: 15px 24px; }
+  .start-hero{ padding: 0 0 22px; }
+  .start-card{ position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: 30px; align-items: center; padding: 34px; border-radius: 24px;
+    background: radial-gradient(70% 120% at 0% 0%, rgba(255,95,162,.20), transparent 60%), radial-gradient(70% 120% at 100% 100%, rgba(75,225,195,.18), transparent 60%), var(--panel); }
+  .start-card::before{ content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+    background: linear-gradient(135deg, #ff5fa2, #9b5cff, #4be1c3); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .start-card h2{ font-size: clamp(1.8rem, 4vw, 2.7rem); margin: 10px 0 10px; line-height: 1.05; }
+  .start-card p{ color: #d9d3f0; margin: 0 0 22px; max-width: 56ch; }
+  .start-steps{ list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .start-steps a{ display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; text-decoration: none; color: var(--text); background: rgba(255,255,255,.04); border: 1px solid var(--line); font-weight: 600; transition: background .2s, transform .2s; }
+  .start-steps a:hover{ background: rgba(255,255,255,.08); transform: translateX(3px); }
+  .start-steps b{ flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #9b5cff, #4be1c3); color: #fff; font-size: .9rem; }
+  @media (max-width: 800px){ .start-card{ grid-template-columns: 1fr; padding: 22px; gap: 20px; } .start-card .btn.big{ width: 100%; text-align: center; box-sizing: border-box; } }
+  .kit-hero{ padding: 10px 0 20px; }
+  .kit-card{ display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; text-decoration: none; padding: 28px; border-radius: 22px; border: 1px solid rgba(155,92,255,.35);
+    background: radial-gradient(80% 120% at 0% 0%, rgba(155,92,255,.22), transparent 60%), radial-gradient(60% 100% at 100% 100%, rgba(75,225,195,.14), transparent 60%), var(--panel); transition: transform .2s, border-color .2s; }
+  .kit-card:hover{ transform: translateY(-3px); border-color: var(--accent); }
+  .kit-card h2{ font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 10px 0 8px; }
+  .kit-card p{ color: var(--muted); margin: 0 0 18px; }
+  .kit-packs{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kit-packs span{ aspect-ratio: 16 / 10; border-radius: 10px; background: center/cover; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  @media (max-width: 800px){ .kit-card{ grid-template-columns: 1fr; padding: 20px; } }
+  .group-head{ margin: 34px 0 16px; }
+  .group-head:first-child{ margin-top: 0; }
+  .group-head h2{ font-size: clamp(1.5rem, 2.8vw, 2rem); }
+  .group-head p{ margin: 4px 0 0; color: var(--muted); }
+  .grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; text-decoration: none; display: flex; flex-direction: column; gap: 10px; transition: transform .2s, border-color .2s; }
+  a.card:hover{ transform: translateY(-3px); border-color: var(--accent); }
+  .card .ico{ width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 1.4rem; background: var(--panel-2); }
+  .card h3{ font-size: 1.15rem; }
+  .card p{ margin: 0; color: var(--muted); font-size: .94rem; }
+  .card .go{ margin-top: auto; padding-top: 8px; color: var(--accent-2); font: 600 .92rem 'Space Grotesk', sans-serif; }
+  .card.soon{ opacity: .62; }
+  .card.soon .go{ color: var(--muted); }
+  .tag{ align-self: flex-start; font: 600 .72rem 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 6px; background: rgba(155,92,255,.15); color: #c9adff; }
+
+  .how{ padding: 10px 0 80px; }
+  .how h2{ font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 22px; }
+  .how-grid{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 800px){ .how-grid{ grid-template-columns: 1fr; } }
+  .how-step{ background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .how-step b{ display: block; font: 700 2rem 'Space Grotesk', sans-serif; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .how-step h3{ font-size: 1.05rem; margin: 6px 0; }
+  .how-step p{ margin: 0; color: var(--muted); font-size: .94rem; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-mark"></span>Skelvo Stream <small data-i18n="brand.sub">outils gratuits pour streamers</small></a>
+    <nav class="topnav">
+      <a href="debuter/" class="hide-sm">Débuter</a>
+      <a href="kit/">Kit<span class="hide-sm"> complet</span></a>
+      <a href="connexion/" class="nav-conn">🔌 Connexion</a>
+      <a href="#outils" class="hide-sm" data-i18n="nav.tools">Outils</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="kicker" data-i18n="home.kicker">Pour OBS et Streamlabs</span>
+        <h1><span data-i18n="home.h1a">Tout pour ton stream,</span> <em data-i18n="home.h1b">gratuitement.</em></h1>
+        <p class="lead" data-i18n="home.lead">Contour caméra, tchat, alertes, tirage au sort, jeux du tchat, subathon, sous-titres… Près de 30 outils assortis, ou un kit complet prêt à importer dans OBS.</p>
+        <div class="cta">
+          <a class="btn btn-start" href="debuter/">🚀 Débuter le stream</a>
+          <a class="btn ghost" href="kit/" data-i18n="home.cta1">Créer mon kit complet</a>
+        </div>
+        <ul class="perks">
+          <li data-i18n="perk.free">100 % gratuit</li>
+          <li data-i18n="perk.account">Aucun compte</li>
+          <li data-i18n="perk.watermark">Aucun filigrane</li>
+          <li data-i18n="perk.install">Rien à installer</li>
+        </ul>
+      </div>
+      <div class="hero-demo" aria-hidden="true">
+        <div class="fake-game"></div>
+        <div class="scene" id="scene">
+          <div class="chat"><iframe src="tchat/overlay.html?demo=1&fs=24&max=8&theme=bubble&events=1" tabindex="-1" title=""></iframe></div>
+          <div class="cam">
+            <div class="pic"><svg viewBox="0 0 100 80"><circle cx="50" cy="30" r="17" fill="#6d6690"/><path d="M14 80c2-20 17-31 36-31s34 11 36 31z" fill="#6d6690"/></svg></div>
+            <iframe src="cadre/overlay.html?style=gradient&w=8&r=24&glow=16&speed=4&label=Skelvo&ls=22&lpos=bc" tabindex="-1" title=""></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="start-hero">
+    <div class="wrap">
+      <div class="start-card">
+        <div class="start-txt">
+          <span class="kicker">Nouveau sur Twitch ? Commence ici</span>
+          <h2>Ton premier live en 30 minutes</h2>
+          <p>Le guide pas à pas pour passer de zéro à ton premier live : installer OBS, le régler, relier Twitch, ajouter ton jeu, ta caméra et ton micro, habiller ton stream, avoir un son propre. Sans rien payer.</p>
+          <a class="btn btn-start big" href="debuter/">Suivre le guide pas à pas →</a>
+        </div>
+        <ol class="start-steps">
+          <li><a href="debuter/#obs"><b>1</b> Installer OBS</a></li>
+          <li><a href="debuter/#reglages"><b>2</b> Les bons réglages</a></li>
+          <li><a href="debuter/#twitch"><b>3</b> Relier Twitch</a></li>
+          <li><a href="debuter/#sources"><b>4</b> Jeu, caméra, micro</a></li>
+          <li><a href="debuter/#kit"><b>5</b> Ton habillage</a></li>
+          <li><a href="debuter/#son"><b>6</b> Un son propre</a></li>
+          <li><a href="debuter/#live"><b>7</b> Lancer le live</a></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="kit-hero">
+    <div class="wrap">
+      <a class="kit-card" href="kit/">
+        <div class="kit-txt">
+          <span class="kicker">Nouveau</span>
+          <h2>Ton stream complet en 2 minutes</h2>
+          <p>Choisis un pack, entre ta chaîne : tu récupères tous tes overlays assortis et un fichier de scènes à importer dans OBS. Début, Live, Pause, Fin : tout est monté.</p>
+          <span class="btn">Créer mon kit →</span>
+        </div>
+        <div class="kit-packs" id="kit-packs"></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="tools" id="outils">
+    <div class="wrap">
+      <div class="group-head"><h2>Sur ton stream</h2><p>Des overlays à coller dans OBS ou Streamlabs.</p></div>
+      <div class="grid">
+        <a class="card" href="cadre/">
+          <span class="ico">🎥</span>
+          <h3>Cadre caméra animé</h3>
+          <p>Néon, dégradé tournant, arc-en-ciel, pointillés… Tes couleurs, ton pseudo, ta forme. Masque PNG fourni.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="tchat/">
+          <span class="ico">💬</span>
+          <h3>Tchat à l'écran</h3>
+          <p>4 thèmes, emotes 7TV / BTTV / FFZ, badges, abonnements et raids, bots masqués.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="alertes/">
+          <span class="ico">🔔</span>
+          <h3>Alertes</h3>
+          <p>Abonnements, subs offerts, bits et raids, avec sons et confettis. Sans connecter ta chaîne.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="emotes/">
+          <span class="ico">🌧️</span>
+          <h3>Pluie d'emotes</h3>
+          <p>Les emotes du tchat tombent, rebondissent ou explosent sur ton stream. Explosion sur les raids.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="ecrans/">
+          <span class="ico">⏳</span>
+          <h3>Écrans d'attente</h3>
+          <p>« Ça commence bientôt », « Pause », « Fin » : fonds animés, compte à rebours, réseaux, tchat intégré.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="musique/">
+          <span class="ico">🎵</span>
+          <h3>Musique en cours</h3>
+          <p>Titre, artiste et pochette de ce que tu écoutes : Spotify, Deezer, YouTube Music, Apple Music.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="sous-titres/">
+          <span class="ico">🔤</span>
+          <h3>Sous-titres en direct</h3>
+          <p>Ce que tu dis s'affiche en sous-titres, et peut être traduit en direct dans une autre langue.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="derniers/">
+          <span class="ico">🏅</span>
+          <h3>Derniers et tops</h3>
+          <p>Dernier abonné, dernier raid, derniers bits et les tops du jour, en rotation ou en liste.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="horloge/">
+          <span class="ico">🕒</span>
+          <h3>Horloge et durée du live</h3>
+          <p>L'heure, la date, depuis combien de temps tu es en live, ou un compte à rebours.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="epingle/">
+          <span class="ico">📌</span>
+          <h3>Message épinglé et shoutout</h3>
+          <p>!pin pour afficher une info importante, !so @pseudo pour remercier un ami ou un raid.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="classement/">
+          <span class="ico">💬</span>
+          <h3>Top tchatteurs</h3>
+          <p>Le classement des viewers les plus actifs du jour ou du mois, avec le premier arrivé.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+      </div>
+      <div class="group-head"><h2>Avec ton tchat</h2><p>Tes viewers et tes modos pilotent ces outils depuis le tchat.</p></div>
+      <div class="grid">
+        <a class="card" href="compteur/">
+          <span class="ico">💀</span>
+          <h3>Compteurs</h3>
+          <p>Morts, victoires, rage-quits… Tes modos tapent !mort+ et le compteur bouge. Mémorisé entre les lives.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="sondage/">
+          <span class="ico">📊</span>
+          <h3>Sondages</h3>
+          <p>Une commande pour lancer, ton tchat vote en tapant 1, 2, 3… Résultats animés en direct.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="minuteur/">
+          <span class="ico">⏱️</span>
+          <h3>Minuteur de subathon</h3>
+          <p>Chaque abonnement, sub offert ou bit ajoute du temps tout seul. Pause et ajouts par les modos.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="objectif/">
+          <span class="ico">🎯</span>
+          <h3>Barres d'objectif</h3>
+          <p>Objectif d'abonnés, de bits ou manuel, qui se remplit tout seul. Confettis quand c'est atteint.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="giveaway/">
+          <span class="ico">🎁</span>
+          <h3>Tirage au sort</h3>
+          <p>Tes viewers tapent !participer, une roue ou une machine à sous désigne le gagnant en direct.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="jeux/">
+          <span class="ico">⚔️</span>
+          <h3>Jeux du tchat</h3>
+          <p>Duels entre viewers et courses animées, lancés depuis le tchat.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="sons/">
+          <span class="ico">🔊</span>
+          <h3>Sons du tchat</h3>
+          <p>Tes viewers déclenchent des sons avec une commande ou tes points de chaîne : klaxon, ba-dum-tss, trombone triste…</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="bingo/">
+          <span class="ico">🎱</span>
+          <h3>Bingo du stream</h3>
+          <p>Une grille de situations que tes modos cochent depuis le tchat. BINGO et confettis à chaque ligne !</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+      </div>
+      <div class="group-head"><h2>Pour toi</h2><p>Des outils pour le streamer, hors de l'écran du live.</p></div>
+      <div class="grid">
+        <a class="card" href="voix/">
+          <span class="ico">🗣️</span>
+          <h3>Lecture vocale</h3>
+          <p>Abonnements, bits, raids et récompenses de points de chaîne lus à voix haute pendant que tu joues. Tu choisis ce qui est lu.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="images/?tab=t-planning">
+          <span class="ico">📅</span>
+          <h3>Planning et « En live »</h3>
+          <p>Ton planning de la semaine et ton visuel « Je suis en live », prêts à poster sur Insta, X ou Discord.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="images/">
+          <span class="ico">🖼️</span>
+          <h3>Atelier images</h3>
+          <p>Emotes et badges aux bonnes tailles, panneaux de profil, bannières. Tout dans ton navigateur.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="connexion/">
+          <span class="ico">🔌</span>
+          <h3>Connexions</h3>
+          <p>Relie Twitch et StreamElements pour les follows, tous les points de chaîne et les dons.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="transitions/">
+          <span class="ico">🎬</span>
+          <h3>Transitions de scène</h3>
+          <p>Une transition animée entre tes scènes OBS, assortie à ton pack, avec ton pseudo ou ton logo.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <a class="card" href="debuter/">
+          <span class="ico">🚀</span>
+          <h3>Débuter le stream</h3>
+          <p>Le guide pas à pas : installer OBS, le régler, relier Twitch et lancer ton premier live.</p>
+          <span class="go">Ouvrir →</span>
+        </a>
+        <div class="card soon">
+          <span class="tag">Bientôt</span>
+          <h3>YouTube et Kick</h3>
+          <p>Ton tchat YouTube et Kick à l'écran, en plus de Twitch.</p>
+        </div>
+        <div class="card soon">
+          <span class="tag">Bientôt</span>
+          <h3>Tchat sur un seul écran</h3>
+          <p>Une petite appli : ton tchat dans une fenêtre transparente, toujours visible pendant que tu joues.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <h2 data-i18n="home.how">Comment ça marche</h2>
+      <div class="how-grid">
+        <div class="how-step"><b>1</b><h3 data-i18n="how.1">Personnalise</h3><p data-i18n="how.1d">Couleurs, style, animation : tu vois le résultat en direct.</p></div>
+        <div class="how-step"><b>2</b><h3 data-i18n="how.2">Copie le lien</h3><p data-i18n="how.2d">Tes réglages sont dans le lien. Pas de compte, rien n'est stocké chez nous.</p></div>
+        <div class="how-step"><b>3</b><h3 data-i18n="how.3">Colle-le dans OBS</h3><p data-i18n="how.3d">Ajoute une source « Navigateur », colle le lien. Ça marche aussi avec Streamlabs.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span data-i18n="foot.free">Skelvo Stream, 100 % gratuit. Fait par <a href="https://skelvo.fr/">Skelvo</a>.</span>
+    <a href="https://skelvo.fr/mentions-legales.html" data-i18n="foot.legal">Mentions légales</a>
+  </div>
+</footer>
+
+<script src="assets/packs.js?v=1"></script>
+<script src="assets/lang-en.js?v=2"></script>
+<script src="assets/app.js?v=28"></script>
+<script>
+  // Miniatures des packs dans le bloc Kit
+  (function(){ var box = document.getElementById('kit-packs'); if (!box || !window.SK_PACKS) return;
+    SK_PACKS.slice(0, 12).forEach(function(p){ var s = document.createElement('span'); s.style.backgroundImage = 'url(assets/bg/' + p.id + '-mini.webp)'; s.title = p.label; box.appendChild(s); }); })();
+  // Réduit la scène de démo à la largeur disponible
+  (function(){
+    var demo = document.querySelector('.hero-demo'), scene = document.getElementById('scene');
+    if (!demo || !scene || !window.ResizeObserver) return;
+    new ResizeObserver(function(){ scene.style.transform = 'scale(' + demo.clientWidth / 1280 + ')'; }).observe(demo);
+  })();
+</script>
+</body>
+</html>

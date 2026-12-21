@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow">
+<title>Écran d'attente — Skelvo Stream</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../assets/overlay.css?v=4">
+<!--
+  Écran plein « Ça commence bientôt » / « Pause » / « Fin du live ».
+  Fond animé (ou image / vidéo du streamer), grain, vignettage, logo,
+  compte à rebours (durée ou heure précise), réseaux, tchat intégré.
+  Le texte suit le thème commun (police, couleurs, surfaces).
+  Unités en vmin : s'adapte à toutes les tailles de source.
+-->
+<style>
+  :root{ --c1: #7c6cf2; --c2: #3fc8d8; --c3: #f472b6; --speed: 1; --dim: .45; }
+  html, body{ margin: 0; height: 100%; overflow: hidden; }
+  body{ background: #060609; font-size: 1.55vmin; }
+  body.bg-none{ background: transparent; }
+
+  #bg{ position: fixed; inset: 0; overflow: hidden; }
+  #bg canvas, #bg video, #bg .img{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #bg .img{ background: center/cover no-repeat; }
+  /* Fond d'un pack : zoom très lent pour donner de la vie à l'image */
+  #bg .img.pack{ animation: kenburns calc(60s / var(--speed)) ease-in-out infinite alternate; }
+  @keyframes kenburns{ from{ transform: scale(1.02) translate(0, 0); } to{ transform: scale(1.12) translate(-1.5%, -1%); } }
+  #bg .shade{ position: absolute; inset: 0; background: rgba(0,0,0,var(--dim)); }
+
+  /* Dégradé maillé : grandes taches très floues qui dérivent lentement */
+  .mesh i{ position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%; filter: blur(9vmax); opacity: .5; animation: drift calc(30s / var(--speed)) ease-in-out infinite alternate; }
+  .mesh i:nth-child(1){ background: var(--c1); left: -25vmax; top: -30vmax; }
+  .mesh i:nth-child(2){ background: var(--c2); right: -30vmax; top: 5vmax; animation-duration: calc(38s / var(--speed)); animation-delay: -10s; opacity: .35; }
+  .mesh i:nth-child(3){ background: var(--c3); left: 15vmax; bottom: -45vmax; animation-duration: calc(44s / var(--speed)); animation-delay: -20s; opacity: .3; }
+  @keyframes drift{ 0%{ transform: translate(0,0) scale(1); } 50%{ transform: translate(10vmax, 6vmax) scale(1.12); } 100%{ transform: translate(-8vmax, 9vmax) scale(.92); } }
+
+  /* Halo : une seule lumière douce derrière le texte */
+  .halo{ background: radial-gradient(60% 55% at 50% 45%, var(--c1), transparent 70%), #060609; animation: breathe calc(10s / var(--speed)) ease-in-out infinite; }
+  .halo::after{ content: ""; position: absolute; inset: 0; background: radial-gradient(35% 30% at 50% 45%, var(--c2), transparent 70%); opacity: .45; mix-blend-mode: screen; }
+  @keyframes breathe{ 50%{ filter: brightness(1.18) saturate(1.1); } }
+
+  /* Lignes : traits fins qui défilent */
+  .lines{ background: linear-gradient(180deg, #08080d, #0d0c14); }
+  .lines::before{ content: ""; position: absolute; inset: -50%; background: repeating-linear-gradient(115deg, transparent 0 3.2vmin, rgba(255,255,255,.045) 3.2vmin 3.32vmin); animation: lines calc(40s / var(--speed)) linear infinite; }
+  .lines::after{ content: ""; position: absolute; inset: 0; background: radial-gradient(50% 60% at 70% 30%, var(--c1), transparent 70%), radial-gradient(40% 50% at 20% 85%, var(--c2), transparent 70%); opacity: .35; }
+  @keyframes lines{ to{ transform: translate(10vmin, -4vmin); } }
+
+  /* Synthwave */
+  .synth{ background: linear-gradient(#07040f 0%, #1b0a2e 46%, #0d0518 54%, #030208 100%); }
+  .synth .sun{ position: absolute; left: 50%; top: 14%; width: 30vmin; height: 30vmin; transform: translateX(-50%); border-radius: 50%; background: linear-gradient(var(--c3), var(--c1)); box-shadow: 0 0 8vmin rgba(255,255,255,.08);
+    --stripes: linear-gradient(#000 0 58%, transparent 58% 62%, #000 62% 70%, transparent 70% 75%, #000 75% 82%, transparent 82% 88%, #000 88% 93%, transparent 93% 100%);
+    -webkit-mask: var(--stripes); mask: var(--stripes); opacity: .85; }
+  .synth .floor{ position: absolute; left: -50%; right: -50%; bottom: -10%; height: 58%; transform-origin: top; transform: perspective(40vh) rotateX(62deg);
+    background-image: linear-gradient(var(--c2) .2vmin, transparent .2vmin), linear-gradient(90deg, var(--c2) .2vmin, transparent .2vmin); background-size: 8vmin 8vmin; animation: grid calc(2s / var(--speed)) linear infinite; opacity: .55; }
+  .synth .floor::after{ content: ""; position: absolute; inset: 0; background: linear-gradient(#0d0518, transparent 45%); }
+  @keyframes grid{ to{ background-position: 0 8vmin; } }
+
+  /* Dégradé animé, assombri */
+  .gradient{ background: linear-gradient(120deg, var(--c1), var(--c2), var(--c3), var(--c1)); background-size: 300% 300%; animation: grad calc(24s / var(--speed)) ease infinite; }
+  .gradient::after{ content: ""; position: absolute; inset: 0; background: rgba(4,4,8,.55); }
+  @keyframes grad{ 0%{ background-position: 0% 50%; } 50%{ background-position: 100% 50%; } 100%{ background-position: 0% 50%; } }
+
+  /* Vagues */
+  .waves{ background: linear-gradient(#07070c, #0e0c18); }
+  .waves svg{ position: absolute; left: 0; bottom: 0; width: 200%; height: 34%; }
+  .waves svg:nth-child(1){ animation: wave calc(20s / var(--speed)) linear infinite; opacity: .25; }
+  .waves svg:nth-child(2){ animation: wave calc(14s / var(--speed)) linear infinite reverse; opacity: .3; height: 26%; }
+  .waves svg:nth-child(3){ animation: wave calc(9s / var(--speed)) linear infinite; opacity: .4; height: 17%; }
+  @keyframes wave{ to{ transform: translateX(-50%); } }
+
+  /* Grain et vignettage : la touche « pro » */
+  .grain{ position: fixed; inset: -50%; pointer-events: none; opacity: var(--grain, 0); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain .9s steps(6) infinite; }
+  @keyframes grain{ 0%{ transform: translate(0,0); } 20%{ transform: translate(-3%,2%); } 40%{ transform: translate(2%,-3%); } 60%{ transform: translate(-2%,-1%); } 80%{ transform: translate(3%,3%); } }
+  .vignette{ position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.65)); opacity: var(--vig, 0); }
+
+  /* ---------- Contenu ---------- */
+  #content{ position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8vmin; box-sizing: border-box; }
+  body.with-chat #content{ right: 30%; }
+  .lay-left #content{ align-items: flex-start; text-align: left; padding-left: 10vmin; }
+  .lay-bottom #content{ align-items: flex-start; justify-content: flex-end; text-align: left; padding: 9vmin 10vmin 16vmin; }
+  .logo{ max-height: 14vmin; max-width: 40vmin; margin-bottom: 3vmin; display: none; filter: drop-shadow(0 .4vmin 1.6vmin rgba(0,0,0,.4)); }
+  .logo.on{ display: block; }
+  .kicker{ display: inline-flex; align-items: center; gap: .7em; font-size: 1.35em; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--ac); margin-bottom: 1.4em; }
+  .kicker::before, .kicker::after{ content: ""; width: 3em; height: 1px; background: currentColor; opacity: .5; }
+  .lay-left .kicker::before, .lay-bottom .kicker::before{ display: none; }
+  h1{ margin: 0; font-size: 6.6em; line-height: .98; font-weight: var(--fw); text-transform: var(--up); letter-spacing: calc(var(--ls) - .02em); max-width: 15ch; color: var(--tx); text-shadow: 0 .05em .5em rgba(0,0,0,.35); }
+  .sub{ margin-top: 1em; font-size: 1.9em; color: var(--muted); max-width: 42ch; font-weight: 500; }
+  .count{ margin-top: .75em; font-size: 6em; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
+  .cd-grad .count{ background: linear-gradient(90deg, var(--ac), var(--ac2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cd-plain .count{ color: var(--tx); }
+  .cd-box .count{ font-size: 4.6em; padding: .22em .5em .26em; }
+  .count.done{ font-size: 3.4em; }
+  .count:empty{ display: none; }
+
+  /* Récap du live (écran de fin) */
+  .recap{ display: none; margin-top: 2.2em; gap: 1em; flex-wrap: wrap; justify-content: center; max-width: 64em; }
+  .lay-left .recap, .lay-bottom .recap{ justify-content: flex-start; }
+  .recap.on{ display: flex; }
+  .stat{ padding: .9em 1.3em 1em; min-width: 8.5em; text-align: left; }
+  .stat .k{ font-size: .95em; color: var(--muted); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .stat .v{ font-size: 2.8em; font-weight: 800; line-height: 1.05; margin-top: .15em; font-variant-numeric: tabular-nums; }
+  .stat .v small{ font-size: .4em; font-weight: 600; color: var(--muted); margin-left: .2em; }
+  .stat.tops{ min-width: 16em; }
+  .stat.tops .v{ font-size: 1.6em; }
+  .stat.tops ol{ margin: .3em 0 0; padding-left: 1.3em; font-size: 1.5em; font-weight: 700; line-height: 1.45; }
+  .stat.tops li small{ color: var(--muted); font-weight: 600; font-size: .7em; margin-left: .3em; }
+  .sk-accent .stat .k, .sk-accent .stat small{ color: inherit; opacity: .8; }
+  .socials{ position: fixed; left: 0; right: 0; bottom: 5vmin; display: flex; justify-content: center; flex-wrap: wrap; gap: 1em; font-size: 1.5em; padding: 0 6vmin; }
+  .lay-left .socials, .lay-bottom .socials{ justify-content: flex-start; padding-left: 10vmin; }
+  body.with-chat .socials{ right: 30%; }
+  .social{ display: inline-flex; align-items: center; gap: .55em; padding: .5em 1em; font-weight: 500; }
+  .social b{ color: var(--ac); font-weight: 700; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; }
+  .sk-accent .social b{ color: inherit; opacity: .75; }
+
+  #chat{ position: fixed; top: 4vmin; right: 3vmin; width: calc(30% - 4vmin); height: calc(100% - 8vmin); border: 0; background: transparent; }
+  .rise{ animation: rise 1.2s cubic-bezier(.16,1,.3,1) both; }
+  .rise.d1{ animation-delay: .1s; } .rise.d2{ animation-delay: .2s; } .rise.d3{ animation-delay: .3s; }
+  @keyframes rise{ from{ opacity: 0; transform: translateY(1.2em); filter: blur(8px); } }
+  .float h1{ animation: float 7s ease-in-out infinite; }
+  @keyframes float{ 50%{ transform: translateY(-.06em); } }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div id="content">
+  <img class="logo rise" id="logo" alt="">
+  <div class="kicker rise" id="kicker"></div>
+  <h1 class="rise d1" id="title"></h1>
+  <div class="sub rise d2" id="sub"></div>
+  <div class="count rise d3" id="count"></div>
+  <div class="recap rise d3" id="recap"></div>
+</div>
+<div class="socials" id="socials"></div>
+
+<script src="../assets/overlay.js?v=5"></script>
+<script src="../assets/twitch.js?v=6"></script>
+<script>
+(function(){
+  'use strict';
+  var DEFAULTS = Object.assign({}, SKO.THEME, {
+    mode: 'start', title: '', sub: '', kicker: '', min: '5', at: '', endtext: '', bg: 'mesh',
+    c1: '7c6cf2', c2: '3fc8d8', c3: 'f472b6', speed: '1', grain: '35', vig: '50', bgimg: '', bgvid: '', dim: '45', logo: '', bgpack: '', pdim: '25',
+    lay: 'center', cd: 'grad', recap: '1', tw: '', ig: '', tt: '', yt: '', dc: '', chat: '0', ch: '', demo: '0',
+    sk: 'glass', sf: '15131c', so: '45', rad: '70'
+  });
+  var TEXTS = {
+    start: { k: SKO.tr('Bienvenue'), t: SKO.tr('Le live commence bientôt'), e: SKO.tr('C\'est parti !') },
+    brb:   { k: SKO.tr('Pause'),     t: SKO.tr('Je reviens tout de suite'), e: SKO.tr('Ça reprend !') },
+    end:   { k: SKO.tr('Fin du live'), t: SKO.tr('Merci d\'avoir regardé'), e: SKO.tr('À bientôt !') }
+  };
+  var num = SKO.num, el = SKO.el;
+  var bgEl = document.getElementById('bg'), countEl = document.getElementById('count');
+  var P = {}, bgKey = '', target = 0, particles = null, chatFrame = null, chatKey = '';
+
+  /* ---------- Fonds ---------- */
+  function waveSvg(color){
+    return '<svg viewBox="0 0 2400 200" preserveAspectRatio="none"><path fill="' + color + '" d="M0 100 C 200 40 400 160 600 100 S 1000 40 1200 100 S 1600 160 1800 100 S 2200 40 2400 100 V200 H0Z"/></svg>';
+  }
+  function setBg(kind){
+    if (particles){ particles.stop(); particles = null; }
+    bgEl.className = ''; bgEl.textContent = ''; bgEl.style.background = '';
+    document.body.classList.toggle('bg-none', kind === 'none');
+    var img = SKO.safeImage(P.bgimg), vid = /^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(P.bgvid || '') ? P.bgvid : '';
+    if (vid){
+      var v = document.createElement('video'); v.src = vid; v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
+      bgEl.appendChild(v); bgEl.appendChild(el('div', 'shade')); return;
+    }
+    if (img){ var d = el('div', 'img'); d.style.backgroundImage = 'url("' + img + '")'; bgEl.appendChild(d); bgEl.appendChild(el('div', 'shade')); return; }
+    var pk = /^[a-z]{2,12}$/.test(P.bgpack || '') ? P.bgpack : '';
+    if (pk){
+      var d2 = el('div', 'img pack'); d2.style.backgroundImage = 'url("../assets/bg/' + pk + '.webp")'; bgEl.appendChild(d2);
+      var sh = el('div', 'shade'); sh.style.background = 'rgba(0,0,0,' + num(P.pdim, 0, 90, 25) / 100 + ')'; bgEl.appendChild(sh);
+      return;
+    }
+    if (kind === 'mesh'){ bgEl.className = 'mesh'; bgEl.innerHTML = '<i></i><i></i><i></i>'; }
+    else if (kind === 'halo'){ bgEl.className = 'halo'; }
+    else if (kind === 'lines'){ bgEl.className = 'lines'; }
+    else if (kind === 'synth'){ bgEl.className = 'synth'; bgEl.innerHTML = '<div class="sun"></div><div class="floor"></div>'; }
+    else if (kind === 'gradient'){ bgEl.className = 'gradient'; }
+    else if (kind === 'waves'){ bgEl.className = 'waves'; bgEl.innerHTML = waveSvg('var(--c1)') + waveSvg('var(--c2)') + waveSvg('var(--c3)'); }
+    else if (kind === 'particles'){ bgEl.style.background = 'radial-gradient(120% 100% at 50% 0%, #14121f, #060609)'; particles = startParticles(); }
+  }
+  function startParticles(){
+    var c = document.createElement('canvas'); bgEl.appendChild(c);
+    var ctx = c.getContext('2d'), pts = [], raf, w, h;
+    function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+    size(); addEventListener('resize', size);
+    for (var i = 0; i < 70; i++) pts.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: .8 + Math.random() * 1.8, c: i % 3 });
+    function loop(){
+      var cs = getComputedStyle(document.documentElement), cols = [cs.getPropertyValue('--c1'), cs.getPropertyValue('--c2'), cs.getPropertyValue('--c3')];
+      var sp = num(P.speed, .2, 4, 1);
+      ctx.clearRect(0, 0, w, h);
+      var link = Math.min(w, h) * .13;
+      for (var i = 0; i < pts.length; i++){
+        var p = pts[i]; p.x += p.vx * sp; p.y += p.vy * sp;
+        if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+        for (var j = i + 1; j < pts.length; j++){
+          var q = pts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+          if (d < link){ ctx.globalAlpha = (1 - d / link) * .22; ctx.strokeStyle = cols[p.c]; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+        }
+        ctx.globalAlpha = .75; ctx.fillStyle = cols[p.c]; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+    return { stop: function(){ cancelAnimationFrame(raf); removeEventListener('resize', size); } };
+  }
+
+  /* ---------- Compte à rebours ---------- */
+  function computeTarget(){
+    if (/^\d{1,2}[:h]\d{2}$/.test(P.at || '')){
+      var hm = P.at.split(/[:h]/), d = new Date();
+      d.setHours(+hm[0], +hm[1], 0, 0);
+      if (d.getTime() < Date.now() - 6 * 3600 * 1000) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    }
+    var min = num(P.min, 0, 600, 5);
+    if (!min) return 0;
+    // Mémorisé : si OBS recharge la source, le compte à rebours ne repart pas de zéro
+    var k = 'sk-screen:' + P.mode + ':' + min, saved = SKO.store.get(k);
+    if (P.demo !== '1' && saved && saved > Date.now() - 10 * 60 * 1000 && saved < Date.now() + min * 60 * 1000 + 1000) return saved;
+    var t = Date.now() + min * 60 * 1000;
+    if (P.demo !== '1') SKO.store.set(k, t);
+    return t;
+  }
+  function tick(){
+    if (!target){ countEl.textContent = ''; return; }
+    var left = (target - Date.now()) / 1000;
+    countEl.classList.toggle('done', left <= 0);
+    countEl.textContent = left > 0 ? SKO.clock(left) : (P.endtext || TEXTS[P.mode].e);
+  }
+  setInterval(tick, 250);
+
+  /* ---------- Récap du live (écran de fin) ---------- */
+  function renderRecap(){
+    var box = document.getElementById('recap'); box.textContent = '';
+    var on = P.mode === 'end' && P.recap === '1';
+    var st = P.demo === '1'
+      ? { start: Date.now() - (3 * 3600 + 12 * 60) * 1000, last: Date.now(), subs: 7, gifts: 15, bits: 2400, raids: [{ n: 'Choupette', c: 42 }, { n: 'PixelPaulo', c: 12 }], msgs: { a: { n: 'Lunaa_', c: 148 }, b: { n: 'KevGaming', c: 121 }, c: { n: 'Mamie_Gameuse', c: 96 } } }
+      : SKT.stats.day(P.ch);
+    box.classList.toggle('on', !!(on && st));
+    if (!on || !st) return;
+    function card(k, v, unit){ var d = el('div', 'stat sk-surface'); d.appendChild(el('div', 'k', k)); var vv = el('div', 'v', v); if (unit) vv.appendChild(el('small', '', unit)); d.appendChild(vv); box.appendChild(d); }
+    var dur = Math.max(0, ((st.last || Date.now()) - st.start) / 1000);
+    card(SKO.tr('Durée'), SKO.clock(dur, true));
+    if (st.subs + st.gifts) card(SKO.tr('Nouveaux abonnés'), String(st.subs + st.gifts), st.gifts ? '(' + st.gifts + ' offerts)' : '');
+    if (st.bits) card('Bits', st.bits.toLocaleString(SKO.locale));
+    if (st.raids && st.raids.length) card('Raids', String(st.raids.length), st.raids.reduce(function(a, r){ return a + (r.c || 0); }, 0) + ' viewers');
+    var top = SKT.stats.top(st.msgs, 3);
+    if (top.length){
+      var d = el('div', 'stat tops sk-surface'); d.appendChild(el('div', 'k', SKO.tr('Top tchatteurs')));
+      var ol = el('ol'); top.forEach(function(t){ var li = el('li', '', t.name); li.appendChild(el('small', '', t.count + ' msg')); ol.appendChild(li); });
+      d.appendChild(ol); box.appendChild(d);
+    }
+  }
+  setInterval(function(){ if (P.mode === 'end') renderRecap(); }, 10000);
+
+  SKO.params(DEFAULTS, function(p){
+    var prev = P; P = p;
+    if (!TEXTS[P.mode]) P.mode = 'start';
+    SKO.theme(P);
+    var root = document.documentElement.style;
+    ['c1', 'c2', 'c3'].forEach(function(k){ root.setProperty('--' + k, SKO.hex(P[k], DEFAULTS[k])); });
+    root.setProperty('--speed', num(P.speed, .2, 4, 1));
+    root.setProperty('--grain', num(P.grain, 0, 100, 35) / 100 * .22);
+    root.setProperty('--vig', num(P.vig, 0, 100, 50) / 100);
+    root.setProperty('--dim', num(P.dim, 0, 95, 45) / 100);
+
+    var tx = TEXTS[P.mode];
+    document.getElementById('kicker').textContent = P.kicker || tx.k;
+    document.getElementById('kicker').style.display = P.kicker === '-' ? 'none' : '';
+    document.getElementById('title').textContent = P.title || tx.t;
+    document.getElementById('sub').textContent = P.sub;
+    var logo = document.getElementById('logo'), lg = SKO.safeImage(P.logo);
+    logo.classList.toggle('on', !!lg); if (lg) logo.src = lg;
+
+    var bg = /^(mesh|halo|lines|synth|gradient|waves|particles|none|aurora)$/.test(P.bg) ? (P.bg === 'aurora' ? 'mesh' : P.bg) : 'mesh';
+    var bk = bg + '|' + P.bgimg + '|' + P.bgvid + '|' + P.bgpack + '|' + P.pdim;
+    if (bk !== bgKey){ bgKey = bk; setBg(bg); }
+
+    var lay = /^(center|left|bottom)$/.test(P.lay) ? P.lay : 'center';
+    var cd = /^(grad|plain|box)$/.test(P.cd) ? P.cd : 'grad';
+    document.body.classList.remove('lay-center', 'lay-left', 'lay-bottom', 'cd-grad', 'cd-plain', 'cd-box');
+    document.body.classList.add('lay-' + lay, 'cd-' + cd, 'float');
+    countEl.classList.toggle('sk-surface', cd === 'box');
+
+    if (prev.mode !== P.mode || prev.min !== P.min || prev.at !== P.at) target = computeTarget();
+    renderRecap();
+    tick();
+
+    var so = document.getElementById('socials'); so.textContent = '';
+    [['tw', 'X'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['yt', 'YouTube'], ['dc', 'Discord']].forEach(function(s){
+      var v = String(P[s[0]] || '').trim(); if (!v) return;
+      var d = el('span', 'social sk-surface'); d.appendChild(el('b', '', s[1])); d.appendChild(document.createTextNode(v)); so.appendChild(d);
+    });
+
+    // Tchat intégré : même thème que l'écran
+    var wantChat = P.chat === '1' && (P.ch || P.demo === '1');
+    document.body.classList.toggle('with-chat', !!wantChat);
+    var clean = String(P.ch || '').toLowerCase().replace(/^[#@]/, '').replace(/[^a-z0-9_]/g, '').slice(0, 25);
+    var ck = wantChat ? (P.demo === '1' ? 'demo' : clean) : '';
+    var themeQs = Object.keys(SKO.THEME).map(function(k){ return k + '=' + encodeURIComponent(P[k] == null ? '' : P[k]); }).join('&');
+    if (ck + themeQs !== chatKey){
+      chatKey = ck + themeQs;
+      if (chatFrame){ chatFrame.remove(); chatFrame = null; }
+      if (ck){
+        chatFrame = document.createElement('iframe'); chatFrame.id = 'chat';
+        chatFrame.src = '../tchat/overlay.html?theme=bubble&fs=22&max=14&' + themeQs + (ck === 'demo' ? '&demo=1' : '&ch=' + encodeURIComponent(ck));
+        document.body.appendChild(chatFrame);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

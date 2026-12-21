@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8" />
+<script>/* Retour au bon endroit : la page reste cachée le temps de se placer (voir assets/app.js) */
+try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&!location.hash&&(!n||n.type==='navigate')){document.documentElement.classList.add('sk-restoring');setTimeout(function(){document.documentElement.classList.remove('sk-restoring')},1500)}}catch(e){}</script>
+<style>.sk-restoring body{visibility:hidden}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Emotes, badges, panneaux et bannières Twitch gratuits — Skelvo Stream</title>
+<meta name="description" content="Redimensionne tes emotes et badges aux tailles Twitch et Discord, crée tes panneaux de profil et ta bannière hors ligne. Gratuit, tout se fait dans ton navigateur." />
+<link rel="canonical" href="https://skelvo.fr/skelvo-stream/images/">
+<meta name="theme-color" content="#0c0b14">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skelvo Stream">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css?v=16">
+<!--
+  Atelier images : tout est dessiné dans un <canvas> du navigateur, aucune image
+  n'est envoyée nulle part.
+-->
+<style>
+  .tabs{ display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tabs button{ border: 1px solid var(--line-2); background: var(--panel); color: var(--muted); font: 600 .95rem 'Space Grotesk', sans-serif; padding: 10px 16px; border-radius: 12px; cursor: pointer; }
+  .tabs button[aria-selected="true"]{ color: var(--text); border-color: var(--accent); background: rgba(155,92,255,.14); }
+  .tab[hidden]{ display: none !important; }
+  .drop{ display: block; border: 2px dashed var(--line-2); border-radius: 16px; padding: 30px 18px; text-align: center; color: var(--muted); cursor: pointer; transition: border-color .2s, background .2s; }
+  .drop.over{ border-color: var(--accent); background: rgba(155,92,255,.08); }
+  .drop b{ color: var(--text); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .sizes{ display: grid; gap: 14px; }
+  .group h3{ font-size: 1rem; margin: 0 0 10px; }
+  .outs{ display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .out{ display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+  .out .bgs{ display: flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); }
+  .out .bgs span{ padding: 8px; display: grid; place-items: center; }
+  .out .bgs span:first-child{ background: #18181b; } .out .bgs span:last-child{ background: #f7f7f8; }
+  .out button{ font-size: .78rem; padding: 5px 10px; }
+  .panels{ display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .panels figure{ margin: 0; display: grid; gap: 6px; }
+  .panels canvas{ width: 100%; height: auto; border-radius: 6px; display: block; }
+  .banner canvas{ width: 100%; height: auto; border-radius: 10px; display: block; }
+  .tool-grid{ display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; align-items: start; padding-bottom: 60px; }
+  @media (max-width: 920px){ .tool-grid{ grid-template-columns: 1fr; } }
+  .pad{ padding: 18px; }
+  .social{ width: 100%; height: auto; border-radius: 12px; display: block; margin-top: 12px; }
+  #t-planning .social, #t-live .social{ max-height: 70vh; width: auto; max-width: 100%; margin-left: auto; margin-right: auto; }
+  .fmt{ display: flex; width: fit-content; }
+  .days{ display: grid; gap: 8px; }
+  .day{ display: grid; grid-template-columns: 74px 70px 1fr; gap: 6px; align-items: center; }
+  .day .check{ margin: 0; font-weight: 600; }
+  .day input[type=text]{ padding: 8px 10px; }
+  .day.off input[type=text]{ opacity: .35; }
+  .tpls{ display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tpl{ border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; font: 500 .78rem 'IBM Plex Sans', sans-serif; align-items: stretch; }
+  .tpl.on{ border-color: var(--accent); background: rgba(155,92,255,.12); }
+  .tpl canvas{ width: 100%; height: auto; border-radius: 6px; display: block; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark"></span>Skelvo Stream <small>outils gratuits pour streamers</small></a>
+    <nav class="topnav"><a href="../">Tous les outils</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="editor-head">
+    <h1>Atelier images pour ta chaîne</h1>
+    <p>Emotes et badges aux bonnes tailles, panneaux de profil, bannière hors ligne. Tout se fait dans ton navigateur : tes images ne sont envoyées nulle part.</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="t-emotes">😀 Emotes et badges</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-panels">🧩 Panneaux de profil</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-banner">🖼️ Bannières</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-planning">📅 Planning</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-live">🔴 En live</button>
+  </div>
+
+  <!-- ---------- Emotes et badges ---------- -->
+  <section class="tab tool-grid" id="t-emotes">
+    <div class="panel settings">
+      <fieldset>
+        <legend>Ton image</legend>
+        <label class="drop" id="drop"><input type="file" id="file" accept="image/*" hidden><b>Dépose ton image ici</b>ou clique pour la choisir (PNG transparent conseillé)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Réglages</legend>
+        <label class="field"><span>Cadrage</span><select id="fit"><option value="contain">Image entière (marges transparentes)</option><option value="cover">Remplir le carré (rogne les bords)</option></select></label>
+        <label class="check"><input type="checkbox" id="trim" checked><span>Enlever les marges transparentes autour</span></label>
+        <label class="field"><span><span>Marge intérieure</span><output id="padout">0 %</output></span><input type="range" id="pad" min="0" max="20" value="0"></label>
+      </fieldset>
+    </div>
+    <div class="panel pad">
+      <div class="sizes" id="sizes"><p class="hint" style="margin:0">Ajoute une image pour voir tes emotes et badges à toutes les tailles, sur fond sombre et clair.</p></div>
+      <div class="btn-row" style="margin-top:16px"><button type="button" class="btn" id="dl-all" disabled>Tout télécharger</button></div>
+      <div class="tip">Tailles officielles : emotes Twitch 112, 56 et 28 px · badges d'abonné 72, 36 et 18 px · emojis Discord 128 px.</div>
+    </div>
+  </section>
+
+  <!-- ---------- Panneaux ---------- -->
+  <section class="tab tool-grid" id="t-panels" hidden>
+    <form class="panel settings" id="pform" autocomplete="off">
+      <fieldset>
+        <legend>Tes panneaux</legend>
+        <label class="field"><span>Un panneau par ligne (emoji au début = icône)</span><textarea id="ptext" rows="7">👋 À propos
+📅 Planning
+💬 Discord
+📜 Règles
+🖥️ Mon setup
+💜 Soutien</textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Modèle</legend>
+        <div class="tpls" id="ptpls"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Texte</legend>
+        <label class="field"><span>Police</span><select id="pfont"></select></label>
+        <div class="row2">
+          <label class="field"><span>Épaisseur</span><select id="pfw"><option value="400">Normale</option><option value="500">Moyenne</option><option value="600">Semi-grasse</option><option value="700" selected>Grasse</option><option value="800">Très grasse</option><option value="900">Noire</option></select></label>
+          <label class="field"><span>Alignement</span><select id="palign"><option value="left">À gauche</option><option value="center">Centré</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pup" checked><span>En MAJUSCULES</span></label>
+        <label class="field"><span><span>Espacement des lettres</span><output id="plsout">8 %</output></span><input type="range" id="pls" min="0" max="40" value="8"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Couleurs et fond</legend>
+        <div class="field colors"><label class="color"><input type="color" id="pc1" value="#a78bfa"><span>Couleur 1</span></label><label class="color"><input type="color" id="pc2" value="#67e8f9"><span>Couleur 2</span></label><label class="color"><input type="color" id="ptx" value="#ffffff"><span>Texte</span></label><label class="color"><input type="color" id="pbg" value="#0e0d14"><span>Fond</span></label></div>
+        <div class="field"><span>Fonds des packs Skelvo</span><div id="ppacks"></div><small>Assortis aux thèmes et aux contours du même nom.</small></div>
+        <div class="field"><span>Ou ton image de fond</span><div class="img-row"><button type="button" class="btn ghost small" id="pbgbtn">Importer une image</button><button type="button" class="btn ghost small" id="pbgclr" hidden>Retirer</button><input type="file" id="pbgfile" accept="image/*" hidden></div><small>Utilisée par le modèle « Ton image » et en fond flouté du modèle « Verre ».</small></div>
+        <label class="field"><span><span>Flou de l'image</span><output id="pblurout">0 px</output></span><input type="range" id="pblur" min="0" max="30" value="0"></label>
+        <label class="field"><span><span>Assombrir l'image</span><output id="pdimout">40 %</output></span><input type="range" id="pdim" min="0" max="90" value="40"></label>
+        <div class="field"><span>Ton icône (remplace les emojis)</span><div class="img-row"><button type="button" class="btn ghost small" id="picobtn">Importer une icône</button><button type="button" class="btn ghost small" id="picoclr" hidden>Retirer</button><input type="file" id="picofile" accept="image/*" hidden></div></div>
+        <label class="check"><input type="checkbox" id="pgrain" checked><span>Grain léger</span></label>
+        <label class="field"><span><span>Arrondi</span><output id="pradout">16 px</output></span><input type="range" id="prad" min="0" max="50" value="16"></label>
+        <label class="field"><span>Format</span><select id="ph"><option value="100">Fin (320 × 100)</option><option value="130">Moyen (320 × 130)</option><option value="160">Haut (320 × 160)</option></select></label>
+      </fieldset>
+    </form>
+    <div class="panel pad">
+      <div class="panels" id="panels"></div>
+      <div class="btn-row" style="margin-top:16px"><button type="button" class="btn" id="pdl-all">Tout télécharger</button></div>
+      <div class="tip">Exportés en double résolution (640 px de large) pour rester nets sur les écrans haute définition. Twitch les affiche en 320 px.</div>
+    </div>
+  </section>
+
+  <!-- ---------- Bannières ---------- -->
+  <section class="tab tool-grid" id="t-banner" hidden>
+    <form class="panel settings" id="bform" autocomplete="off">
+      <fieldset>
+        <legend>Bannière</legend>
+        <label class="field"><span>Type</span><select id="btype"><option value="offline">Bannière hors ligne (1920 × 1080)</option><option value="profile">Bannière de profil (1200 × 480)</option></select></label>
+        <label class="field"><span>Petit texte au-dessus</span><input type="text" id="bkick" value="Hors ligne" maxlength="40"></label>
+        <label class="field"><span>Titre</span><input type="text" id="btitle" value="À très vite" maxlength="40"></label>
+        <label class="field"><span>Sous-titre</span><input type="text" id="bsub" value="Lives le mercredi et le samedi à 20 h" maxlength="80"></label>
+        <div class="field"><span>Ton logo</span><div class="img-row"><button type="button" class="btn ghost small" id="blogobtn">Importer</button><button type="button" class="btn ghost small" id="blogoclr" hidden>Retirer</button><input type="file" id="blogofile" accept="image/*" hidden></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Fond</legend>
+        <div class="tpls" id="btpls"></div>
+        <div class="field colors"><label class="color"><input type="color" id="bc1" value="#7c6cf2"><span>Couleur 1</span></label><label class="color"><input type="color" id="bc2" value="#3fc8d8"><span>Couleur 2</span></label><label class="color"><input type="color" id="bc3" value="#f472b6"><span>Couleur 3</span></label></div>
+        <div class="field"><span>Fonds des packs Skelvo</span><div id="bpacks"></div></div>
+        <div class="field"><span>Ou ton image de fond</span><div class="img-row"><button type="button" class="btn ghost small" id="bbgbtn">Importer une image</button><button type="button" class="btn ghost small" id="bbgclr" hidden>Retirer</button><input type="file" id="bbgfile" accept="image/*" hidden></div></div>
+        <label class="field"><span><span>Assombrir l'image</span><output id="bdimout">45 %</output></span><input type="range" id="bdim" min="0" max="90" value="45"></label>
+        <label class="check"><input type="checkbox" id="bgrain" checked><span>Grain</span></label>
+        <label class="check"><input type="checkbox" id="bvig" checked><span>Vignettage</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Texte</legend>
+        <label class="field"><span>Mise en page</span><select id="blay"><option value="center">Centré</option><option value="left">À gauche</option></select></label>
+        <label class="field"><span>Police du titre</span><select id="bfont"></select></label>
+        <div class="row2">
+          <label class="field"><span>Épaisseur</span><select id="bfw"><option value="400">Normale</option><option value="600">Semi-grasse</option><option value="700">Grasse</option><option value="800" selected>Très grasse</option><option value="900">Noire</option></select></label>
+          <label class="field"><span>Majuscules</span><select id="bup"><option value="0">Non</option><option value="1">Oui</option></select></label>
+        </div>
+        <div class="field colors"><label class="color"><input type="color" id="btx" value="#ffffff"><span>Texte</span></label><label class="color"><input type="color" id="bac" value="#c4b5fd"><span>Accent</span></label></div>
+      </fieldset>
+    </form>
+    <div class="panel pad banner">
+      <canvas id="bcanvas" width="1920" height="1080"></canvas>
+      <div class="btn-row" style="margin-top:16px"><button type="button" class="btn" id="bdl">Télécharger la bannière</button></div>
+      <div class="tip">Sur Twitch : Paramètres de la chaîne → Marque, pour la bannière de profil, et Lecteur vidéo pour la bannière hors ligne.</div>
+    </div>
+  </section>
+
+  <!-- ---------- Planning de la semaine ---------- -->
+  <section class="tab tool-grid" id="t-planning" hidden>
+    <form class="panel settings" id="plform" autocomplete="off">
+      <fieldset>
+        <legend>Ta semaine</legend>
+        <label class="field"><span>Semaine</span><select id="plweek"><option value="0">Cette semaine</option><option value="1">La semaine prochaine</option></select></label>
+        <div class="days" id="pldays"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Textes</legend>
+        <label class="field"><span>Titre</span><input type="text" id="pltitle" value="Planning" maxlength="30"></label>
+        <label class="field"><span>Ton pseudo Twitch</span><input type="text" id="plname" maxlength="25" placeholder="ex. skelvo" spellcheck="false" autocapitalize="off"></label>
+        <label class="field"><span>Texte des jours sans live</span><input type="text" id="ploff" value="Repos" maxlength="20"></label>
+        <div class="field"><span>Ton logo (facultatif)</span><div class="img-row"><button type="button" class="btn ghost small" id="pllogobtn">Importer</button><button type="button" class="btn ghost small" id="pllogoclr" hidden>Retirer</button><input type="file" id="pllogofile" accept="image/*" hidden></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Style</legend>
+        <div id="plpacks"></div>
+        <label class="field" style="margin-top:12px"><span><span>Assombrir le fond</span><output id="pldimout">35 %</output></span><input type="range" id="pldim" min="0" max="80" value="35"></label>
+      </fieldset>
+    </form>
+    <div class="panel pad">
+      <div class="seg fmt" id="plfmt" role="group" aria-label="Format"><button type="button" data-f="sq" aria-pressed="true">Carré (Insta)</button><button type="button" data-f="wide">Large (X)</button><button type="button" data-f="story">Story</button></div>
+      <canvas id="plcanvas" class="social" width="1080" height="1080"></canvas>
+      <div class="btn-row" style="margin-top:14px"><button type="button" class="btn" id="plshare">Partager</button><button type="button" class="btn ghost" id="pldl">Télécharger</button></div>
+      <div class="tip">Remplis seulement les jours où tu lances un live : les autres affichent « Repos ». Ton planning est mémorisé pour la semaine suivante.</div>
+    </div>
+  </section>
+
+  <!-- ---------- Je suis en live ---------- -->
+  <section class="tab tool-grid" id="t-live" hidden>
+    <form class="panel settings" id="lvform" autocomplete="off">
+      <fieldset>
+        <legend>Ton live</legend>
+        <label class="field"><span>Titre du live</span><input type="text" id="lvtitle" value="On tente le boss final ce soir !" maxlength="70"></label>
+        <label class="field"><span>Jeu ou activité</span><input type="text" id="lvgame" value="Elden Ring" maxlength="40"></label>
+        <label class="field"><span>Ton pseudo Twitch</span><input type="text" id="lvname" maxlength="25" placeholder="ex. skelvo" spellcheck="false" autocapitalize="off"></label>
+        <label class="field"><span>Petit texte du badge</span><input type="text" id="lvbadge" value="EN LIVE" maxlength="16"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Ton image</legend>
+        <div class="field"><span>Capture du jeu ou ta photo</span><div class="img-row"><button type="button" class="btn ghost small" id="lvimgbtn">Importer</button><button type="button" class="btn ghost small" id="lvimgclr" hidden>Retirer</button><input type="file" id="lvimgfile" accept="image/*" hidden></div><small>Facultatif : sans image, le visuel reste élégant avec juste le texte.</small></div>
+        <div class="field"><span>Ton logo (facultatif)</span><div class="img-row"><button type="button" class="btn ghost small" id="lvlogobtn">Importer</button><button type="button" class="btn ghost small" id="lvlogoclr" hidden>Retirer</button><input type="file" id="lvlogofile" accept="image/*" hidden></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Style</legend>
+        <div id="lvpacks"></div>
+        <label class="field" style="margin-top:12px"><span><span>Assombrir le fond</span><output id="lvdimout">35 %</output></span><input type="range" id="lvdim" min="0" max="80" value="35"></label>
+      </fieldset>
+    </form>
+    <div class="panel pad">
+      <div class="seg fmt" id="lvfmt" role="group" aria-label="Format"><button type="button" data-f="sq" aria-pressed="true">Carré (Insta)</button><button type="button" data-f="wide">Large (X)</button><button type="button" data-f="story">Story</button></div>
+      <canvas id="lvcanvas" class="social" width="1080" height="1080"></canvas>
+      <div class="btn-row" style="margin-top:14px"><button type="button" class="btn" id="lvshare">Partager</button><button type="button" class="btn ghost" id="lvdl">Télécharger</button></div>
+      <div class="tip">Sur téléphone, « Partager » ouvre directement Instagram, X, Discord ou TikTok avec ton image.</div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Skelvo Stream, 100 % gratuit. Fait par <a href="https://skelvo.fr/">Skelvo</a>.</span>
+    <a href="../">Tous les outils</a>
+  </div>
+</footer>
+
+<script src="../assets/packs.js?v=1"></script>
+<script src="../assets/lang-en.js?v=2"></script>
+<script src="../assets/app.js?v=28"></script>
+<script src="../assets/overlay.js?v=5"></script>
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- Onglets ---------- */
+  var tabs = document.querySelectorAll('.tabs button');
+  function openTab(id){
+    tabs.forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.tab === id)); });
+    document.querySelectorAll('.tab').forEach(function(s){ s.hidden = s.id !== id; });
+    SK.store.set('sk-images-tab', id);
+    if (id === 't-panels') drawPanels(); if (id === 't-banner') drawBanner();
+    if (id === 't-planning') drawPlanning(); if (id === 't-live') drawLive();
+  }
+  tabs.forEach(function(t){ t.addEventListener('click', function(){ openTab(t.dataset.tab); }); });
+
+  function download(canvas, name){
+    var a = document.createElement('a'); a.download = name; a.href = canvas.toDataURL('image/png'); a.click();
+  }
+  function slug(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'image'; }
+
+  /* ================= Emotes et badges ================= */
+  var SIZES = [
+    ['Emotes Twitch', 'emote', [112, 56, 28]],
+    ['Badges d\'abonné Twitch', 'badge', [72, 36, 18]],
+    ['Emoji Discord', 'discord', [128]]
+  ];
+  var src = null, srcName = 'emote', outputs = [];
+  var drop = document.getElementById('drop'), fileIn = document.getElementById('file');
+  ['dragenter', 'dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function(e){ if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+  fileIn.addEventListener('change', function(){ if (fileIn.files[0]) load(fileIn.files[0]); });
+  window.addEventListener('paste', function(e){ var f = e.clipboardData && e.clipboardData.files[0]; if (f && /^image\//.test(f.type)) load(f); });
+
+  function load(file){
+    if (!/^image\//.test(file.type)){ SK.toast('Choisis un fichier image'); return; }
+    srcName = slug(file.name.replace(/\.[^.]+$/, ''));
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){ src = img; renderEmotes(); };
+    img.onerror = function(){ SK.toast('Impossible de lire cette image'); };
+    img.src = url;
+  }
+
+  // Zone utile de l'image (sans les bords transparents)
+  function bounds(img){
+    var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    if (!document.getElementById('trim').checked) return { x: 0, y: 0, w: c.width, h: c.height };
+    var d = ctx.getImageData(0, 0, c.width, c.height).data, minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+    for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++){
+      if (d[(y * c.width + x) * 4 + 3] > 8){ if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    }
+    return maxX < 0 ? { x: 0, y: 0, w: c.width, h: c.height } : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  }
+
+  // Réduction de bonne qualité : on divise par 2 plusieurs fois au lieu d'un seul grand saut
+  function squareAt(size, b){
+    var big = Math.max(size, Math.min(2048, Math.max(b.w, b.h)));
+    var c = document.createElement('canvas'); c.width = c.height = big;
+    var ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    var pad = big * (+document.getElementById('pad').value / 100), area = big - pad * 2;
+    var cover = document.getElementById('fit').value === 'cover';
+    var s = cover ? Math.max(area / b.w, area / b.h) : Math.min(area / b.w, area / b.h);
+    var w = b.w * s, h = b.h * s;
+    ctx.drawImage(src, b.x, b.y, b.w, b.h, (big - w) / 2, (big - h) / 2, w, h);
+    while (c.width / 2 >= size){
+      var n = document.createElement('canvas'); n.width = n.height = Math.max(size, Math.round(c.width / 2));
+      var nc = n.getContext('2d'); nc.imageSmoothingQuality = 'high'; nc.drawImage(c, 0, 0, n.width, n.height); c = n;
+      if (n.width === size) break;
+    }
+    if (c.width !== size){ var f = document.createElement('canvas'); f.width = f.height = size; var fc = f.getContext('2d'); fc.imageSmoothingQuality = 'high'; fc.drawImage(c, 0, 0, size, size); c = f; }
+    return c;
+  }
+
+  function renderEmotes(){
+    if (!src) return;
+    var b = bounds(src), box = document.getElementById('sizes');
+    box.textContent = ''; outputs = [];
+    SIZES.forEach(function(g){
+      var grp = document.createElement('div'); grp.className = 'group';
+      var h = document.createElement('h3'); h.textContent = g[0]; grp.appendChild(h);
+      var row = document.createElement('div'); row.className = 'outs';
+      g[2].forEach(function(size){
+        var c = squareAt(size, b), name = srcName + '-' + g[1] + '-' + size + '.png';
+        outputs.push([c, name]);
+        var o = document.createElement('div'); o.className = 'out';
+        var bgs = document.createElement('div'); bgs.className = 'bgs';
+        [0, 1].forEach(function(){ var s = document.createElement('span'); var im = new Image(); im.src = c.toDataURL(); im.width = size; im.height = size; s.appendChild(im); bgs.appendChild(s); });
+        o.appendChild(bgs);
+        var lab = document.createElement('span'); lab.textContent = size + ' × ' + size; o.appendChild(lab);
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn ghost small'; btn.textContent = 'Télécharger';
+        btn.addEventListener('click', function(){ download(c, name); }); o.appendChild(btn);
+        row.appendChild(o);
+      });
+      grp.appendChild(row); box.appendChild(grp);
+    });
+    document.getElementById('dl-all').disabled = false;
+  }
+  ['fit', 'trim', 'pad'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ document.getElementById('padout').textContent = document.getElementById('pad').value + ' %'; renderEmotes(); }); });
+  document.getElementById('dl-all').addEventListener('click', function(){ outputs.forEach(function(o, i){ setTimeout(function(){ download(o[0], o[1]); }, i * 250); }); });
+
+  /* ================= Outils de dessin communs ================= */
+  function $(id){ return document.getElementById(id); }
+  function fillFonts(sel, def){
+    SK.FONTS.forEach(function(f){ var o = document.createElement('option'); o.value = f[0]; o.textContent = f[1]; if (f[0] === def) o.selected = true; sel.appendChild(o); });
+  }
+  // Charge la police (via overlay.js) puis attend qu'elle soit prête avant de dessiner
+  // La feuille de style Google arrive un peu après : on réessaie jusqu'à ce que la police soit là
+  function fontReady(key, weight){
+    var fam = SKO.useFont(key), name = fam.split(',')[0], spec = weight + ' 40px ' + name;
+    if (!document.fonts || !document.fonts.load) return Promise.resolve(name);
+    return new Promise(function(resolve){
+      var tries = 0;
+      (function attempt(){
+        document.fonts.load(spec).then(function(list){
+          if ((list && list.length) || key === 'system' || tries++ > 12) resolve(name);
+          else setTimeout(attempt, 250);
+        }, function(){ resolve(name); });
+      })();
+    });
+  }
+  function rgbaHex(h, a){ var n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  var grainTile = null;
+  function grain(x, W, H, alpha){
+    if (!grainTile){
+      grainTile = document.createElement('canvas'); grainTile.width = grainTile.height = 160;
+      var g = grainTile.getContext('2d'), d = g.createImageData(160, 160);
+      for (var i = 0; i < d.data.length; i += 4){ var v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+      g.putImageData(d, 0, 0);
+    }
+    x.save(); x.globalAlpha = alpha; x.globalCompositeOperation = 'overlay';
+    x.fillStyle = x.createPattern(grainTile, 'repeat'); x.fillRect(0, 0, W, H); x.restore();
+  }
+  function mesh(x, W, H, cols, base){
+    x.fillStyle = base; x.fillRect(0, 0, W, H);
+    var spots = [[.12, .1, .75], [.88, .35, .6], [.45, 1.05, .7]];
+    x.save(); x.filter = 'blur(' + Math.round(Math.min(W, H) * .08) + 'px)';
+    cols.forEach(function(c, i){
+      var sp = spots[i % 3], r = Math.max(W, H) * sp[2] * .6;
+      var g = x.createRadialGradient(W * sp[0], H * sp[1], 0, W * sp[0], H * sp[1], r);
+      g.addColorStop(0, rgbaHex(c, .75)); g.addColorStop(1, rgbaHex(c, 0));
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+    });
+    x.restore();
+  }
+  function coverImage(x, img, W, H, blur){
+    var s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+    x.save(); if (blur) x.filter = 'blur(' + blur + 'px)';
+    var m = blur * 2; x.drawImage(img, (W - w) / 2 - m, (H - h) / 2 - m, w + m * 2, h + m * 2); x.restore();
+  }
+  function rr(x, px, py, pw, ph, rad){ x.beginPath(); if (x.roundRect) x.roundRect(px, py, pw, ph, rad); else x.rect(px, py, pw, ph); }
+  // Charge une image importée (gardée en mémoire et dans le navigateur)
+  function imagePicker(btnId, clrId, fileId, storeKey, maxPx, cb){
+    var img = null, btn = $(btnId), clr = $(clrId), file = $(fileId);
+    // cb est toujours appelé plus tard : tous les sélecteurs d'images existent alors
+    function load(url){ if (!url){ img = null; clr.hidden = true; setTimeout(cb, 0); return; } var i = new Image(); i.onload = function(){ img = i; clr.hidden = false; setTimeout(cb, 0); }; i.src = url; }
+    btn.addEventListener('click', function(){ file.click(); });
+    clr.addEventListener('click', function(){ SK.store.del(storeKey); load(''); });
+    file.addEventListener('change', function(){
+      var f = file.files[0]; file.value = ''; if (!f) return;
+      var r = new FileReader();
+      r.onload = function(){
+        var i = new Image();
+        i.onload = function(){
+          var sc = Math.min(1, maxPx / Math.max(i.width, i.height)), c = document.createElement('canvas');
+          c.width = Math.round(i.width * sc); c.height = Math.round(i.height * sc);
+          c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+          var url = c.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', .9);
+          SK.store.set(storeKey, url); load(url);
+        };
+        i.src = r.result;
+      };
+      r.readAsDataURL(f);
+    });
+    load(SK.store.get(storeKey));
+    var get = function(){ return img; };
+    get.setUrl = function(url){
+      // fonds des packs : copiés en data URL pour que le canvas reste exportable
+      var i = new Image(); i.crossOrigin = 'anonymous';
+      i.onload = function(){ var c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0);
+        var u = c.toDataURL('image/jpeg', .92); SK.store.set(storeKey, u); load(u); };
+      i.src = url;
+    };
+    return get;
+  }
+
+  /* ================= Panneaux ================= */
+  var PTPLS = [['minimal', 'Minimal'], ['glass', 'Verre'], ['soft', 'Dégradé doux'], ['outline', 'Contour'], ['light', 'Clair'], ['split', 'Deux blocs'], ['image', 'Ton image']];
+  var ptpl = 'minimal';
+  fillFonts($('pfont'), 'sora');
+  var pBg = imagePicker('pbgbtn', 'pbgclr', 'pbgfile', 'sk-panel-bg', 1400, function(){ drawPanels(); });
+  var pIco = imagePicker('picobtn', 'picoclr', 'picofile', 'sk-panel-ico', 256, function(){ drawPanels(); });
+
+  function splitIcon(t){
+    var m = /^(\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*)\s*/u.exec(t);
+    return m ? { icon: m[1], text: t.slice(m[0].length) } : { icon: '', text: t };
+  }
+  function popt(){
+    return { tpl: ptpl, c1: $('pc1').value, c2: $('pc2').value, tx: $('ptx').value, bg: $('pbg').value, font: $('pfont').value, fw: $('pfw').value,
+      align: $('palign').value, up: $('pup').checked, ls: +$('pls').value, blur: +$('pblur').value, dim: +$('pdim').value, grain: $('pgrain').checked,
+      rad: +$('prad').value, h: +$('ph').value };
+  }
+  function drawPanel(text, o, fam, scale){
+    scale = scale || 2;
+    var W = 320 * scale, H = o.h * scale, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), R = o.rad * scale, bgImg = pBg(), ico = pIco();
+    var p = splitIcon(text), label = o.up ? p.text.toUpperCase() : p.text;
+    rr(x, 0, 0, W, H, R); x.save(); x.clip();
+    var txc = o.tx, pad = 26 * scale, iconBox = null;
+    if (o.tpl === 'minimal'){
+      x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
+      var g = x.createRadialGradient(W, 0, 0, W, 0, W * .8); g.addColorStop(0, rgbaHex(o.c1, .28)); g.addColorStop(1, rgbaHex(o.c1, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      var lg = x.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, o.c1); lg.addColorStop(1, o.c2);
+      x.fillStyle = lg; x.fillRect(0, H * .22, 4 * scale, H * .56);
+    } else if (o.tpl === 'glass'){
+      if (bgImg) coverImage(x, bgImg, W, H, 18 * scale); else mesh(x, W, H, [o.c1, o.c2, o.c1], o.bg);
+      x.fillStyle = 'rgba(255,255,255,.1)'; rr(x, 10 * scale, 10 * scale, W - 20 * scale, H - 20 * scale, Math.max(0, R - 6 * scale)); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = scale; x.stroke();
+    } else if (o.tpl === 'soft'){
+      mesh(x, W, H, [o.c1, o.c2, o.c1], o.bg);
+    } else if (o.tpl === 'outline'){
+      x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
+      var og = x.createLinearGradient(0, 0, W, H); og.addColorStop(0, o.c1); og.addColorStop(1, o.c2);
+      x.restore(); x.save(); rr(x, 0, 0, W, H, R); x.clip();
+      x.strokeStyle = og; x.lineWidth = 3 * scale; rr(x, 1.5 * scale, 1.5 * scale, W - 3 * scale, H - 3 * scale, Math.max(0, R - 1.5 * scale)); x.stroke();
+    } else if (o.tpl === 'light'){
+      x.fillStyle = '#f7f6fb'; x.fillRect(0, 0, W, H); txc = o.tx.toLowerCase() === '#ffffff' ? '#16151d' : o.tx;
+      x.fillStyle = o.c1; x.beginPath(); x.arc(W - 22 * scale, H / 2, 5 * scale, 0, 7); x.fill();
+    } else if (o.tpl === 'split'){
+      x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
+      var sg = x.createLinearGradient(0, 0, H, H); sg.addColorStop(0, o.c1); sg.addColorStop(1, o.c2);
+      x.fillStyle = sg; x.fillRect(0, 0, H, H); iconBox = [0, 0, H, H];
+    } else { // image
+      if (bgImg) coverImage(x, bgImg, W, H, o.blur * scale); else mesh(x, W, H, [o.c1, o.c2, o.c1], o.bg);
+      x.fillStyle = 'rgba(0,0,0,' + o.dim / 100 + ')'; x.fillRect(0, 0, W, H);
+    }
+    if (o.grain && o.tpl !== 'light') grain(x, W, H, .16);
+    x.restore();
+
+    // Icône : image importée > emoji
+    var size = (o.h <= 100 ? 30 : o.h <= 130 ? 34 : 40) * scale;
+    var hasIcon = !!(ico || p.icon), iconW = hasIcon ? size * 1.15 : 0;
+    x.font = o.fw + ' ' + size + 'px ' + fam + ', sans-serif';
+    if ('letterSpacing' in x) x.letterSpacing = (o.ls / 100 * size).toFixed(1) + 'px';
+    var maxW = W - pad * 2 - (iconBox ? H : iconW + 12 * scale);
+    while (x.measureText(label).width > maxW && size > 12 * scale){ size -= scale; x.font = o.fw + ' ' + size + 'px ' + fam + ', sans-serif'; if ('letterSpacing' in x) x.letterSpacing = (o.ls / 100 * size).toFixed(1) + 'px'; }
+    var tw = x.measureText(label).width;
+    var startX, cy = H / 2;
+    if (iconBox){
+      drawIcon(x, ico, p.icon, iconBox[2] / 2, cy, size * 1.25);
+      startX = H + pad * .8; x.textAlign = 'left';
+    } else if (o.align === 'center'){
+      var total = tw + (hasIcon ? iconW + 10 * scale : 0);
+      var left = (W - total) / 2;
+      if (hasIcon) drawIcon(x, ico, p.icon, left + iconW / 2, cy, size * 1.05);
+      startX = left + (hasIcon ? iconW + 10 * scale : 0); x.textAlign = 'left';
+    } else {
+      var lx = pad + (o.tpl === 'minimal' ? 6 * scale : 0);
+      if (hasIcon) drawIcon(x, ico, p.icon, lx + iconW / 2, cy, size * 1.05);
+      startX = lx + (hasIcon ? iconW + 12 * scale : 0); x.textAlign = 'left';
+    }
+    x.textBaseline = 'middle'; x.fillStyle = txc;
+    if (o.tpl !== 'light'){ x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10 * scale; x.shadowOffsetY = 2 * scale; }
+    x.fillText(label, startX, cy + size * .05);
+    return c;
+  }
+  function drawIcon(x, img, emoji, cx, cy, size){
+    x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8;
+    if (img){ var s = size / Math.max(img.width, img.height); x.drawImage(img, cx - img.width * s / 2, cy - img.height * s / 2, img.width * s, img.height * s); }
+    else if (emoji){ x.font = size * .82 + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, cx, cy + size * .04); }
+    x.restore();
+  }
+  var panelCanvases = [];
+  function drawPanels(){
+    var o = popt();
+    $('plsout').textContent = o.ls + ' %'; $('pblurout').textContent = o.blur + ' px'; $('pdimout').textContent = o.dim + ' %'; $('pradout').textContent = o.rad + ' px';
+    fontReady(o.font, o.fw).then(function(fam){
+      var box = $('panels'); box.textContent = ''; panelCanvases = [];
+      $('ptext').value.split('\n').map(function(t){ return t.trim(); }).filter(Boolean).slice(0, 20).forEach(function(t){
+        var c = drawPanel(t, o, fam), f = document.createElement('figure');
+        f.appendChild(c);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost small'; b.textContent = 'Télécharger';
+        var name = 'panneau-' + slug(splitIcon(t).text) + '.png';
+        b.addEventListener('click', function(){ download(c, name); });
+        f.appendChild(b); box.appendChild(f); panelCanvases.push([c, name]);
+      });
+      // miniatures des modèles avec le premier texte
+      var first = ($('ptext').value.split('\n')[0] || 'Panneau').trim();
+      document.querySelectorAll('#ptpls .tpl').forEach(function(btn){
+        var mini = drawPanel(first, Object.assign({}, o, { tpl: btn.dataset.tpl, h: 100 }), fam, 1);
+        var old = btn.querySelector('canvas'); btn.replaceChild(mini, old);
+      });
+      SK.store.set('sk-panels2', { t: $('ptext').value, tpl: ptpl, o: o });
+    });
+  }
+  PTPLS.forEach(function(t){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tpl' + (t[0] === ptpl ? ' on' : ''); b.dataset.tpl = t[0];
+    b.appendChild(document.createElement('canvas'));
+    var sp = document.createElement('span'); sp.textContent = t[1]; b.appendChild(sp);
+    b.addEventListener('click', function(){ ptpl = t[0]; document.querySelectorAll('#ptpls .tpl').forEach(function(x){ x.classList.toggle('on', x === b); }); drawPanels(); });
+    $('ptpls').appendChild(b);
+  });
+  (function restore(){
+    var st = SK.store.get('sk-panels2'); if (!st) return;
+    $('ptext').value = st.t; ptpl = st.tpl || ptpl;
+    var o = st.o || {};
+    [['pc1', 'c1'], ['pc2', 'c2'], ['ptx', 'tx'], ['pbg', 'bg'], ['pfont', 'font'], ['pfw', 'fw'], ['palign', 'align'], ['pls', 'ls'], ['pblur', 'blur'], ['pdim', 'dim'], ['prad', 'rad'], ['ph', 'h']].forEach(function(m){ if (o[m[1]] != null) $(m[0]).value = o[m[1]]; });
+    if (o.up != null) $('pup').checked = o.up; if (o.grain != null) $('pgrain').checked = o.grain;
+    document.querySelectorAll('#ptpls .tpl').forEach(function(x){ x.classList.toggle('on', x.dataset.tpl === ptpl); });
+  })();
+  // Redessin limité pendant qu'on fait glisser un curseur (fluide sur téléphone)
+  function throttled(fn, ms){ var t = null, last = 0; return function(){ var w = ms - (Date.now() - last); clearTimeout(t);
+    t = setTimeout(function(){ last = Date.now(); requestAnimationFrame(fn); }, Math.max(0, w)); }; }
+  $('pform').addEventListener('input', throttled(drawPanels, 140));
+  $('pdl-all').addEventListener('click', function(){ panelCanvases.forEach(function(o, i){ setTimeout(function(){ download(o[0], o[1]); }, i * 250); }); });
+
+  /* ================= Bannières ================= */
+  var BTPLS = [['mesh', 'Brume'], ['halo', 'Halo'], ['lines', 'Lignes'], ['synth', 'Synthwave'], ['plain', 'Minimal'], ['image', 'Ton image']];
+  var btpl = 'mesh';
+  fillFonts($('bfont'), 'sora');
+  var bBg = imagePicker('bbgbtn', 'bbgclr', 'bbgfile', 'sk-banner-bg', 2400, function(){ drawBanner(); });
+  var bLogo = imagePicker('blogobtn', 'blogoclr', 'blogofile', 'sk-banner-logo', 800, function(){ drawBanner(); });
+  var bc = $('bcanvas');
+  function bopt(){
+    return { tpl: btpl, type: $('btype').value, kick: $('bkick').value, title: $('btitle').value, sub: $('bsub').value, c1: $('bc1').value, c2: $('bc2').value, c3: $('bc3').value,
+      dim: +$('bdim').value, grain: $('bgrain').checked, vig: $('bvig').checked, lay: $('blay').value, font: $('bfont').value, fw: $('bfw').value, up: $('bup').value === '1', tx: $('btx').value, ac: $('bac').value };
+  }
+  function bannerBg(x, o, W, H){
+    if (o.tpl === 'image' && bBg()){ coverImage(x, bBg(), W, H, 0); x.fillStyle = 'rgba(0,0,0,' + o.dim / 100 + ')'; x.fillRect(0, 0, W, H); return; }
+    if (o.tpl === 'mesh' || o.tpl === 'image'){ mesh(x, W, H, [o.c1, o.c2, o.c3], '#060609'); x.fillStyle = 'rgba(6,6,9,.25)'; x.fillRect(0, 0, W, H); return; }
+    if (o.tpl === 'halo'){
+      x.fillStyle = '#060609'; x.fillRect(0, 0, W, H);
+      var g = x.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .45); g.addColorStop(0, rgbaHex(o.c1, .9)); g.addColorStop(1, rgbaHex(o.c1, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      var g2 = x.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .22); g2.addColorStop(0, rgbaHex(o.c2, .45)); g2.addColorStop(1, rgbaHex(o.c2, 0)); x.fillStyle = g2; x.fillRect(0, 0, W, H);
+      return;
+    }
+    if (o.tpl === 'lines'){
+      x.fillStyle = '#09090e'; x.fillRect(0, 0, W, H);
+      x.save(); x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = Math.max(1, H / 900);
+      for (var i = -H; i < W + H; i += H / 30){ x.beginPath(); x.moveTo(i, H); x.lineTo(i + H * .47, 0); x.stroke(); }
+      x.restore();
+      [[o.c1, .72, .25, .5], [o.c2, .18, .85, .4]].forEach(function(b){ var r = Math.max(W, H) * b[3]; var gg = x.createRadialGradient(W * b[1], H * b[2], 0, W * b[1], H * b[2], r); gg.addColorStop(0, rgbaHex(b[0], .35)); gg.addColorStop(1, rgbaHex(b[0], 0)); x.fillStyle = gg; x.fillRect(0, 0, W, H); });
+      return;
+    }
+    if (o.tpl === 'synth'){
+      var sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#07040f'); sky.addColorStop(.5, '#1b0a2e'); sky.addColorStop(.55, '#0d0518'); sky.addColorStop(1, '#030208'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+      var R = H * .2, cx = W / 2, cy = H * .38, sg = x.createLinearGradient(0, cy - R, 0, cy + R); sg.addColorStop(0, o.c3); sg.addColorStop(1, o.c1);
+      x.save(); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.clip(); x.globalAlpha = .9; x.fillStyle = sg; x.fillRect(cx - R, cy - R, R * 2, R * 2);
+      x.globalAlpha = 1; x.fillStyle = '#1b0a2e'; for (var k = 0; k < 5; k++) x.fillRect(cx - R, cy + R * (.15 + k * .17), R * 2, R * (.03 + k * .015)); x.restore();
+      x.strokeStyle = rgbaHex(o.c2, .55); x.lineWidth = Math.max(1.2, H / 500); var hz = H * .55;
+      for (var gx = -14; gx <= 14; gx++){ x.beginPath(); x.moveTo(W / 2 + gx * W * .018, hz); x.lineTo(W / 2 + gx * W * .17, H); x.stroke(); }
+      for (var gy = 0; gy < 10; gy++){ var yy = hz + (H - hz) * Math.pow(gy / 9, 1.8); x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); }
+      return;
+    }
+    // minimal
+    x.fillStyle = '#0b0b10'; x.fillRect(0, 0, W, H);
+    var gm = x.createRadialGradient(W * .8, 0, 0, W * .8, 0, W * .7); gm.addColorStop(0, rgbaHex(o.c1, .22)); gm.addColorStop(1, rgbaHex(o.c1, 0)); x.fillStyle = gm; x.fillRect(0, 0, W, H);
+  }
+  function drawBannerTo(canvas, o, fam, W, H){
+    canvas.width = W; canvas.height = H;
+    var x = canvas.getContext('2d');
+    bannerBg(x, o, W, H);
+    if (o.vig){ var v = x.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .35, W / 2, H * .45, Math.max(W, H) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
+    if (o.grain) grain(x, W, H, .14);
+    var left = o.lay === 'left', mx = left ? W * .08 : W / 2;
+    var ts = H * (o.type === 'profile' ? .18 : .12), title = o.up ? o.title.toUpperCase() : o.title;
+    x.textAlign = left ? 'left' : 'center'; x.textBaseline = 'alphabetic';
+    x.font = o.fw + ' ' + ts + 'px ' + fam + ', sans-serif';
+    while (x.measureText(title).width > W * .84 && ts > 16){ ts -= 2; x.font = o.fw + ' ' + ts + 'px ' + fam + ', sans-serif'; }
+    var logo = bLogo(), lh = logo ? ts * 1.3 : 0;
+    var ks = ts * .2, ss = ts * .3, gap = ts * .35;
+    var block = (logo ? lh + gap : 0) + (o.kick ? ks + gap : 0) + ts + (o.sub ? gap * .8 + ss : 0);
+    var y = (o.tpl === 'synth' ? H * .78 : H / 2) - block / 2;
+    if (logo){ var s = lh / logo.height, lw = logo.width * s; x.drawImage(logo, left ? mx : mx - lw / 2, y, lw, lh); y += lh + gap; }
+    if (o.kick){
+      x.font = '600 ' + ks + 'px Inter, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = (ks * .35) + 'px';
+      x.fillStyle = o.ac; x.fillText(o.kick.toUpperCase(), mx, y + ks); y += ks + gap;
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
+    }
+    x.font = o.fw + ' ' + ts + 'px ' + fam + ', sans-serif'; if ('letterSpacing' in x) x.letterSpacing = (o.up ? ts * .03 : -ts * .01) + 'px';
+    x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = ts * .3; x.fillStyle = o.tx; x.fillText(title, mx, y + ts * .82); y += ts;
+    x.shadowBlur = 0; if ('letterSpacing' in x) x.letterSpacing = '0px';
+    if (o.sub){ x.font = '500 ' + ss + 'px Inter, sans-serif'; x.fillStyle = rgbaHex(o.tx, .72); x.fillText(o.sub, mx, y + gap * .8 + ss * .85); }
+  }
+  function drawBanner(){
+    var o = bopt(), W = o.type === 'profile' ? 1200 : 1920, H = o.type === 'profile' ? 480 : 1080;
+    $('bdimout').textContent = o.dim + ' %';
+    Promise.all([fontReady(o.font, o.fw), fontReady('inter', '500'), fontReady('inter', '600')]).then(function(r){
+      var fam = r[0];
+      drawBannerTo(bc, o, fam, W, H);
+      document.querySelectorAll('#btpls .tpl').forEach(function(btn){
+        var mini = document.createElement('canvas'); drawBannerTo(mini, Object.assign({}, o, { tpl: btn.dataset.tpl }), fam, 320, 180);
+        btn.replaceChild(mini, btn.querySelector('canvas'));
+      });
+      SK.store.set('sk-banner2', o);
+    });
+  }
+  BTPLS.forEach(function(t){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tpl' + (t[0] === btpl ? ' on' : ''); b.dataset.tpl = t[0];
+    b.appendChild(document.createElement('canvas'));
+    var sp = document.createElement('span'); sp.textContent = t[1]; b.appendChild(sp);
+    b.addEventListener('click', function(){ btpl = t[0]; document.querySelectorAll('#btpls .tpl').forEach(function(x){ x.classList.toggle('on', x === b); }); drawBanner(); });
+    $('btpls').appendChild(b);
+  });
+  (function restore(){
+    var o = SK.store.get('sk-banner2'); if (!o) return;
+    btpl = o.tpl || btpl;
+    [['btype', 'type'], ['bkick', 'kick'], ['btitle', 'title'], ['bsub', 'sub'], ['bc1', 'c1'], ['bc2', 'c2'], ['bc3', 'c3'], ['bdim', 'dim'], ['blay', 'lay'], ['bfont', 'font'], ['bfw', 'fw'], ['btx', 'tx'], ['bac', 'ac']].forEach(function(m){ if (o[m[1]] != null) $(m[0]).value = o[m[1]]; });
+    $('bup').value = o.up ? '1' : '0'; if (o.grain != null) $('bgrain').checked = o.grain; if (o.vig != null) $('bvig').checked = o.vig;
+    document.querySelectorAll('#btpls .tpl').forEach(function(x){ x.classList.toggle('on', x.dataset.tpl === btpl); });
+  })();
+  $('bform').addEventListener('input', throttled(drawBanner, 140));
+  $('bdl').addEventListener('click', function(){ download(bc, ($('btype').value === 'profile' ? 'banniere-profil' : 'banniere-hors-ligne') + '.png'); });
+
+  /* ---------- Fonds des packs dans les panneaux et les bannières ---------- */
+  $('ppacks').appendChild(SK.buildPackGrid(function(pk){
+    pBg.setUrl(SK.packImage(pk.id));
+    $('pc1').value = '#' + pk.c[0]; $('pc2').value = '#' + pk.c[1];
+    $('ptx').value = '#' + pk.t.tx; $('pfont').value = pk.t.font; $('pfw').value = pk.t.fw;
+    $('pdim').value = pk.light ? 0 : 20; $('pblur').value = 0;
+    ptpl = 'image'; document.querySelectorAll('#ptpls .tpl').forEach(function(x){ x.classList.toggle('on', x.dataset.tpl === 'image'); });
+  }));
+  $('bpacks').appendChild(SK.buildPackGrid(function(pk){
+    bBg.setUrl(SK.packImage(pk.id));
+    $('bc1').value = '#' + pk.c[0]; $('bc2').value = '#' + pk.c[1]; $('bc3').value = '#' + pk.c[2];
+    $('btx').value = '#' + pk.t.tx; $('bac').value = '#' + pk.t.ac; $('bfont').value = pk.t.font; $('bfw').value = pk.t.fw === '700' ? '700' : '800';
+    $('bup').value = pk.t.up; $('bdim').value = pk.light ? 0 : 25;
+    btpl = 'image'; document.querySelectorAll('#btpls .tpl').forEach(function(x){ x.classList.toggle('on', x.dataset.tpl === 'image'); });
+  }));
+
+
+  /* ================= Visuels réseaux : outils communs ================= */
+  var FORMATS = { sq: [1080, 1080], wide: [1600, 900], story: [1080, 1920] };
+  function socialBg(x, W, H, pk, dim){
+    var img = pk && pk.__img;
+    if (img){ coverImage(x, img, W, H, 0); }
+    else mesh(x, W, H, pk ? ['#' + pk.c[0], '#' + pk.c[1], '#' + pk.c[2]] : ['#a78bfa', '#67e8f9', '#f9a8d4'], '#07060d');
+    x.fillStyle = (pk && pk.light) ? 'rgba(255,255,255,' + dim / 160 + ')' : 'rgba(0,0,0,' + dim / 100 + ')'; x.fillRect(0, 0, W, H);
+    var v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, (pk && pk.light) ? 'rgba(0,0,0,.12)' : 'rgba(0,0,0,.45)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    grain(x, W, H, .1);
+  }
+  function packPicker(holderId, storeKey, redraw){
+    var cur = (window.SK_PACKS || []).filter(function(p){ return p.id === SK.store.get(storeKey); })[0] || window.SK_PACKS[0];
+    function load(pk){ if (pk.__img){ redraw(); return; } var i = new Image(); i.onload = function(){ pk.__img = i; redraw(); }; i.src = SK.packImage(pk.id); }
+    var g = SK.buildPackGrid(function(pk){ cur = pk; SK.store.set(storeKey, pk.id); load(pk); });
+    $(holderId).appendChild(g);
+    g.querySelectorAll('.pack').forEach(function(b){ b.classList.toggle('on', b.dataset.pack === cur.id); });
+    load(cur);
+    return function(){ return cur; };
+  }
+  function fmtSwitch(id, storeKey, redraw){
+    var f = SK.store.get(storeKey) || 'sq';
+    var btns = document.querySelectorAll('#' + id + ' button');
+    function mark(){ btns.forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.f === f)); }); }
+    btns.forEach(function(b){ b.addEventListener('click', function(){ f = b.dataset.f; SK.store.set(storeKey, f); mark(); redraw(); }); });
+    mark();
+    return function(){ return f; };
+  }
+  function textColors(pk){ return pk && pk.light ? { tx: '#' + pk.t.tx, mu: rgbaHex('#' + pk.t.tx, .7), card: 'rgba(255,255,255,.55)', line: 'rgba(0,0,0,.08)' } : { tx: '#ffffff', mu: 'rgba(255,255,255,.72)', card: 'rgba(10,10,16,.45)', line: 'rgba(255,255,255,.14)' }; }
+  function fitFont(x, text, weight, size, fam, maxW){ x.font = weight + ' ' + size + 'px ' + fam; while (x.measureText(text).width > maxW && size > 10){ size -= 2; x.font = weight + ' ' + size + 'px ' + fam; } return size; }
+  function shareCanvas(canvas, name, text){
+    canvas.toBlob(function(blob){
+      var file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })){
+        navigator.share({ files: [file], text: text }).catch(function(){});
+      } else { download(canvas, name); SK.toast('Image téléchargée : partage-la depuis ta galerie'); }
+    }, 'image/png');
+  }
+  function twitchUrl(n){ n = String(n || '').trim().replace(/^@/, ''); return n ? 'twitch.tv/' + n : ''; }
+
+  /* ================= Planning de la semaine ================= */
+  var DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  if (SK.lang === 'en') DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var LOC = SK.lang === 'en' ? 'en-GB' : 'fr-FR';
+  var plSaved = SK.store.get('sk-planning') || {};
+  var plDays = plSaved.days || DAYS.map(function(d, i){ return { on: i === 2 || i === 5, time: i === 5 ? '21h' : '20h', what: i === 2 ? 'Minecraft entre potes' : i === 5 ? 'Elden Ring : boss final' : '' }; });
+  ['pltitle', 'plname', 'ploff', 'pldim', 'plweek'].forEach(function(k){ if (plSaved[k] != null) $(k).value = plSaved[k]; });
+  var daysEl = $('pldays');
+  DAYS.forEach(function(d, i){
+    var row = document.createElement('div'); row.className = 'day' + (plDays[i].on ? '' : ' off');
+    var l = document.createElement('label'); l.className = 'check'; var c = document.createElement('input'); c.type = 'checkbox'; c.checked = plDays[i].on;
+    l.appendChild(c); l.appendChild(document.createTextNode(d.slice(0, 3) + '.'));
+    var t = document.createElement('input'); t.type = 'text'; t.value = plDays[i].time; t.placeholder = '20h'; t.maxLength = 12;
+    var w = document.createElement('input'); w.type = 'text'; w.value = plDays[i].what; w.placeholder = 'Jeu ou activité'; w.maxLength = 40;
+    c.addEventListener('change', function(){ plDays[i].on = c.checked; row.classList.toggle('off', !c.checked); });
+    t.addEventListener('input', function(){ plDays[i].time = t.value; }); w.addEventListener('input', function(){ plDays[i].what = w.value; });
+    row.appendChild(l); row.appendChild(t); row.appendChild(w); daysEl.appendChild(row);
+  });
+  var plLogo = imagePicker('pllogobtn', 'pllogoclr', 'pllogofile', 'sk-pl-logo', 600, function(){ drawPlanning(); });
+  var plPack = packPicker('plpacks', 'sk-pl-pack', function(){ drawPlanning(); });
+  var plFmt = fmtSwitch('plfmt', 'sk-pl-fmt', function(){ drawPlanning(); });
+
+  function weekDates(){
+    var d = new Date(); var day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day + 7 * (+$('plweek').value)); d.setHours(12);
+    return DAYS.map(function(_, i){ var x = new Date(d); x.setDate(d.getDate() + i); return x; });
+  }
+  function drawPlanning(){
+    var pk = plPack(), f = plFmt(), W = FORMATS[f][0], H = FORMATS[f][1], c = $('plcanvas');
+    $('pldimout').textContent = $('pldim').value + ' %';
+    SK.store.set('sk-planning', { days: plDays, pltitle: $('pltitle').value, plname: $('plname').value, ploff: $('ploff').value, pldim: $('pldim').value, plweek: $('plweek').value });
+    Promise.all([fontReady(pk.t.font, pk.t.fw), fontReady('inter', '600'), fontReady('inter', '800')]).then(function(r){
+      var fam = r[0], x = c.getContext('2d'); c.width = W; c.height = H;
+      socialBg(x, W, H, pk, +$('pldim').value);
+      var col = textColors(pk), ac = '#' + pk.t.ac, dates = weekDates(), M = W * .07;
+      var title = $('pltitle').value || 'Planning', range = dates[0].toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) + ' – ' + dates[6].toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+      var up = pk.t.up === '1';
+      // en-tête : petite date au-dessus, puis le titre, avec de l'air autour
+      var logo = plLogo();
+      var ks = Math.round(H * (f === 'story' ? .016 : .024));
+      var ts = fitFont(x, up ? title.toUpperCase() : title, pk.t.fw, Math.round(H * (f === 'story' ? .055 : .085)), fam, W - M * 2 - (logo ? W * .2 : 0));
+      var ky = H * (f === 'story' ? .07 : .085), ty = ky + ks * .8 + ts * 1.05;
+      if (logo){ var lh = H * (f === 'wide' ? .1 : .075), lw = logo.width * lh / logo.height; x.drawImage(logo, W - M - lw, ty - lh * .85, lw, lh); }
+      x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+      x.fillStyle = ac; x.font = '700 ' + ks + 'px Inter, sans-serif';
+      if ('letterSpacing' in x) x.letterSpacing = '4px';
+      x.fillText(range.toUpperCase(), M, ky); if ('letterSpacing' in x) x.letterSpacing = '0px';
+      x.font = pk.t.fw + ' ' + ts + 'px ' + fam;
+      x.fillStyle = col.tx; x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 20; x.fillText(up ? title.toUpperCase() : title, M, ty); x.shadowBlur = 0;
+      var top = ty + H * (f === 'story' ? .035 : .05), bottom = H - H * (f === 'story' ? .09 : .1);
+      // jours
+      if (f === 'wide'){
+        var gap = W * .012, cw = (W - M * 2 - gap * 6) / 7, ch = bottom - top;
+        dates.forEach(function(dt, i){
+          var dd = plDays[i], cx = M + i * (cw + gap);
+          x.fillStyle = dd.on ? col.card : 'rgba(127,127,127,.12)'; rr(x, cx, top, cw, ch, 22); x.fill();
+          if (dd.on){ x.strokeStyle = rgbaHex(ac, .6); x.lineWidth = 2; x.stroke(); }
+          x.textAlign = 'center'; x.fillStyle = dd.on ? col.tx : col.mu;
+          x.font = '800 ' + Math.round(cw * .17) + 'px Inter, sans-serif'; x.fillText(DAYS[i].slice(0, 3).toUpperCase(), cx + cw / 2, top + ch * .14);
+          x.font = '600 ' + Math.round(cw * .28) + 'px ' + fam; x.fillText(String(dt.getDate()), cx + cw / 2, top + ch * .32);
+          if (dd.on){
+            x.fillStyle = ac; rr(x, cx + cw * .15, top + ch * .42, cw * .7, ch * .11, 999); x.fill();
+            x.fillStyle = (pk.light ? '#fff' : '#0b0b10'); x.font = '800 ' + Math.round(cw * .14) + 'px Inter, sans-serif'; x.fillText(dd.time || '', cx + cw / 2, top + ch * .5);
+            x.fillStyle = col.tx; wrapText(x, dd.what || '', cx + cw / 2, top + ch * .66, cw * .86, Math.round(cw * .12), '600', fam, 4);
+          } else { x.fillStyle = col.mu; x.font = '600 ' + Math.round(cw * .12) + 'px Inter, sans-serif'; x.fillText($('ploff').value, cx + cw / 2, top + ch * .55); }
+        });
+      } else {
+        var gap2 = H * .012, rh = (bottom - top - gap2 * 6) / 7;
+        dates.forEach(function(dt, i){
+          var dd = plDays[i], cy = top + i * (rh + gap2);
+          x.fillStyle = dd.on ? col.card : 'rgba(127,127,127,.12)'; rr(x, M, cy, W - M * 2, rh, rh * .28); x.fill();
+          if (dd.on){ x.fillStyle = ac; rr(x, M, cy, W * .012, rh, 4); x.fill(); }
+          x.textAlign = 'left'; x.textBaseline = 'middle';
+          x.fillStyle = dd.on ? col.tx : col.mu;
+          x.font = '800 ' + Math.round(rh * .3) + 'px Inter, sans-serif'; x.fillText(DAYS[i].slice(0, 3).toUpperCase(), M + W * .045, cy + rh * .38);
+          x.font = '600 ' + Math.round(rh * .24) + 'px Inter, sans-serif'; x.fillStyle = col.mu; x.fillText(dt.getDate() + ' ' + dt.toLocaleDateString(LOC, { month: 'short' }).replace('.', ''), M + W * .045, cy + rh * .7);
+          if (dd.on){
+            var tw = W * .14, tx0 = M + W * .2;
+            x.fillStyle = ac; rr(x, tx0, cy + rh * .26, tw, rh * .48, 999); x.fill();
+            x.fillStyle = (pk.light ? '#fff' : '#0b0b10'); x.textAlign = 'center'; x.font = '800 ' + Math.round(rh * .27) + 'px Inter, sans-serif'; x.fillText(dd.time || '', tx0 + tw / 2, cy + rh * .51);
+            x.textAlign = 'left'; x.fillStyle = col.tx; fitFont(x, dd.what || '', pk.t.fw, Math.round(rh * .34), fam, W - M - (tx0 + tw + W * .03) - W * .03);
+            x.fillText(dd.what || '', tx0 + tw + W * .03, cy + rh * .52);
+          } else { x.textAlign = 'left'; x.fillStyle = col.mu; x.font = '600 ' + Math.round(rh * .28) + 'px Inter, sans-serif'; x.fillText($('ploff').value, M + W * .2, cy + rh * .52); }
+          x.textBaseline = 'alphabetic';
+        });
+      }
+      // pied
+      var tu = twitchUrl($('plname').value);
+      if (tu){ x.textAlign = f === 'wide' ? 'left' : 'center'; x.fillStyle = col.tx; x.font = '700 ' + Math.round(H * (f === 'story' ? .02 : .028)) + 'px Inter, sans-serif'; x.fillText('▶ ' + tu, f === 'wide' ? M : W / 2, H - H * (f === 'story' ? .045 : .045)); }
+    });
+  }
+  function wrapText(x, text, cx, y, maxW, size, weight, fam, maxLines){
+    x.font = weight + ' ' + size + 'px ' + fam; var words = text.split(' '), line = '', n = 0;
+    for (var i = 0; i < words.length; i++){
+      var t = line ? line + ' ' + words[i] : words[i];
+      if (x.measureText(t).width > maxW && line){ x.fillText(line, cx, y); y += size * 1.2; line = words[i]; if (++n >= maxLines - 1) { line = words.slice(i).join(' '); break; } }
+      else line = t;
+    }
+    if (line) x.fillText(line, cx, y);
+  }
+  $('plform').addEventListener('input', throttled(drawPlanning, 140));
+  $('plform').addEventListener('change', throttled(drawPlanning, 140));
+  $('pldl').addEventListener('click', function(){ download($('plcanvas'), 'planning-' + plFmt() + '.png'); });
+  $('plshare').addEventListener('click', function(){ shareCanvas($('plcanvas'), 'planning.png', 'Mon planning de la semaine ' + (twitchUrl($('plname').value) ? '👉 https://' + twitchUrl($('plname').value) : '')); });
+
+  /* ================= Je suis en live ================= */
+  var lvSaved = SK.store.get('sk-live') || {};
+  ['lvtitle', 'lvgame', 'lvname', 'lvbadge', 'lvdim'].forEach(function(k){ if (lvSaved[k] != null) $(k).value = lvSaved[k]; });
+  if (!$('lvname').value && plSaved.plname) $('lvname').value = plSaved.plname;
+  var lvImg = imagePicker('lvimgbtn', 'lvimgclr', 'lvimgfile', 'sk-lv-img', 1600, function(){ drawLive(); });
+  var lvLogo = imagePicker('lvlogobtn', 'lvlogoclr', 'lvlogofile', 'sk-lv-logo', 600, function(){ drawLive(); });
+  var lvPack = packPicker('lvpacks', 'sk-lv-pack', function(){ drawLive(); });
+  var lvFmt = fmtSwitch('lvfmt', 'sk-lv-fmt', function(){ drawLive(); });
+  function liveBadge(x, text, bx, by, size){
+    x.font = '800 ' + size + 'px Inter, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = (size * .08) + 'px';
+    var w = x.measureText(text).width + size * 2.2, h = size * 1.9;
+    x.fillStyle = '#e11d48'; rr(x, bx, by, w, h, 999); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(bx + size * .9, by + h / 2, size * .28, 0, 7); x.fill();
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(text, bx + size * 1.45, by + h / 2 + 1); x.textBaseline = 'alphabetic';
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
+    return h;
+  }
+  function drawLive(){
+    var pk = lvPack(), f = lvFmt(), W = FORMATS[f][0], H = FORMATS[f][1], c = $('lvcanvas');
+    $('lvdimout').textContent = $('lvdim').value + ' %';
+    SK.store.set('sk-live', { lvtitle: $('lvtitle').value, lvgame: $('lvgame').value, lvname: $('lvname').value, lvbadge: $('lvbadge').value, lvdim: $('lvdim').value });
+    Promise.all([fontReady(pk.t.font, pk.t.fw), fontReady('inter', '600'), fontReady('inter', '800')]).then(function(r){
+      var fam = r[0], x = c.getContext('2d'); c.width = W; c.height = H;
+      socialBg(x, W, H, pk, +$('lvdim').value);
+      var col = textColors(pk), ac = '#' + pk.t.ac, img = lvImg(), logo = lvLogo(), M = W * .07;
+      var title = $('lvtitle').value, game = $('lvgame').value, tu = twitchUrl($('lvname').value), up = pk.t.up === '1';
+      // zone image
+      var ix, iy, iw, ih;
+      if (f === 'wide'){ iw = W * .46; ih = iw * 9 / 16; ix = W - M - iw; iy = (H - ih) / 2; }
+      else if (f === 'story'){ iw = W - M * 2; ih = iw * 9 / 16; ix = M; iy = H * .2; }
+      else { iw = W - M * 2; ih = iw * 9 / 16 * .82; ix = M; iy = H * .1; }
+      if (img){
+        x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 50; x.fillStyle = '#000'; rr(x, ix, iy, iw, ih, 26); x.fill(); x.restore();
+        // coverImage dessine en (0,0) : on le place dans le cadre
+        x.save(); rr(x, ix, iy, iw, ih, 26); x.clip(); x.translate(ix, iy); coverImage(x, img, iw, ih, 0); x.restore();
+        x.strokeStyle = rgbaHex(ac, .9); x.lineWidth = 4; rr(x, ix, iy, iw, ih, 26); x.stroke();
+      }
+      // textes
+      var tx0, tyb, maxW;
+      if (f === 'wide'){ tx0 = M; maxW = img ? W * .38 : W - M * 2; tyb = H * .3; }
+      else if (f === 'story'){ tx0 = M; maxW = W - M * 2; tyb = img ? iy + ih + H * .07 : H * .38; }
+      else { tx0 = M; maxW = W - M * 2; tyb = img ? iy + ih + H * .07 : H * .32; }
+      var bs = Math.round(H * (f === 'story' ? .018 : .028));
+      var bh = liveBadge(x, ($('lvbadge').value || SK.tr('EN LIVE')).toUpperCase(), tx0, tyb - bs * 2.2, bs);
+      var y = tyb + bh * .4;
+      x.textAlign = 'left'; x.fillStyle = col.tx; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18;
+      var tsz = Math.round(H * (f === 'story' ? .05 : f === 'wide' ? .075 : .065));
+      x.font = pk.t.fw + ' ' + tsz + 'px ' + fam;
+      // titre sur plusieurs lignes
+      var words = (up ? title.toUpperCase() : title).split(' '), line = '', lines = [];
+      words.forEach(function(w){ var t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; });
+      if (line) lines.push(line); lines = lines.slice(0, 3);
+      lines.forEach(function(l){ y += tsz * 1.08; x.fillText(l, tx0, y); });
+      x.shadowBlur = 0;
+      if (game){ y += tsz * .75; x.fillStyle = ac; x.font = '700 ' + Math.round(tsz * .5) + 'px Inter, sans-serif'; x.fillText('🎮  ' + game, tx0, y); }
+      if (tu){ y += tsz * .85; x.fillStyle = col.mu; x.font = '700 ' + Math.round(tsz * .44) + 'px Inter, sans-serif'; x.fillText('▶ ' + tu, tx0, y); }
+      if (logo){ var lh = H * (f === 'story' ? .06 : .09), lw = logo.width * lh / logo.height; x.drawImage(logo, W - M - lw, H - M - lh, lw, lh); }
+    });
+  }
+  $('lvform').addEventListener('input', throttled(drawLive, 140));
+  $('lvdl').addEventListener('click', function(){ download($('lvcanvas'), 'en-live-' + lvFmt() + '.png'); });
+  $('lvshare').addEventListener('click', function(){ var tu = twitchUrl($('lvname').value); shareCanvas($('lvcanvas'), 'en-live.png', '🔴 En live ! ' + $('lvtitle').value + (tu ? ' 👉 https://' + tu : '')); });
+
+  var qtab = new URLSearchParams(location.search).get('tab');
+  openTab((qtab && document.getElementById(qtab)) ? qtab : (SK.store.get('sk-images-tab') || 't-emotes'));
+})();
+</script>
+</body>
+</html>

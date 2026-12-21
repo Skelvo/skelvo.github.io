@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8" />
+<script>/* Retour au bon endroit : la page reste cachée le temps de se placer (voir assets/app.js) */
+try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&!location.hash&&(!n||n.type==='navigate')){document.documentElement.classList.add('sk-restoring');setTimeout(function(){document.documentElement.classList.remove('sk-restoring')},1500)}}catch(e){}</script>
+<style>.sk-restoring body{visibility:hidden}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Compteur de morts pour stream, gratuit — Skelvo Stream</title>
+<meta name="description" content="Compteur de morts, de victoires ou de ce que tu veux, piloté par ton tchat Twitch (!mort+). Gratuit, sans bot à installer, pour OBS et Streamlabs." />
+<link rel="canonical" href="https://skelvo.fr/skelvo-stream/compteur/">
+<meta name="theme-color" content="#0c0b14">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skelvo Stream">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css?v=16">
+<style>
+  .sw{ display: grid; place-items: center; font: 800 12px 'Inter', sans-serif; color: #fff; }
+  .sw-pill{ background: #19171f; border-radius: 99px; } .sw-pill b{ color: #a78bfa; }
+  .sw-card{ background: #19171f; border-radius: 6px; font-size: 15px; }
+  .sw-split{ background: linear-gradient(90deg, #19171f 55%, #a78bfa 55%); border-radius: 6px; }
+  .sw-big{ background: transparent; font-size: 20px; }
+  .sw-clean{ background: transparent; text-shadow: 0 0 2px #000; }
+  .ideas{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark"></span>Skelvo Stream <small data-i18n="brand.sub">outils gratuits pour streamers</small></a>
+    <nav class="topnav"><a href="../" data-i18n="nav.all">Tous les outils</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="editor-head">
+    <h1 data-i18n="compteur.title">Compteur piloté par le tchat</h1>
+    <p data-i18n="compteur.lead">Morts, victoires, rage-quits, cafés… Tes modos tapent une commande dans le tchat et le compteur bouge à l'écran. Aucun bot à installer.</p>
+  </div>
+
+  <div class="editor">
+    <form class="panel settings" id="settings" autocomplete="off">
+      <fieldset>
+        <legend>Ton compteur</legend>
+        <div class="ideas" id="ideas"></div>
+        <label class="field"><span data-i18n="chat.channel.label">Nom de ta chaîne Twitch</span><input type="text" name="ch" maxlength="25" placeholder="ex. kameto" spellcheck="false" autocapitalize="off"></label>
+        <div class="row2"><label class="field"><span>Texte affiché</span><input type="text" name="label" value="Morts" placeholder="" maxlength="30" ></label><label class="field"><span>Icône (emoji)</span><input type="text" name="icon" value="💀" placeholder="" maxlength="8" ></label></div>
+        <div class="field"><span>Ou ta propre image d'icône</span><input type="text" name="img" value="" placeholder="Lien https ou Importer" data-image="160" spellcheck="false"><small>Remplace l'emoji. PNG transparent conseillé.</small></div>
+        <div class="row2"><label class="field"><span>Commande</span><input type="text" name="name" value="mort" placeholder="" maxlength="20" spellcheck="false" autocapitalize="off"></label><label class="field"><span>Valeur de départ</span><input type="text" name="start" value="0" placeholder="" maxlength="7" inputmode="numeric"></label></div>
+        <label class="field"><span>Qui peut le modifier ?</span><select name="who"><option value="mods">Toi et tes modos</option><option value="broadcaster">Toi seulement</option><option value="all">Tout le monde (1 fois toutes les 10 s)</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Mise en page</legend>
+        <div class="choices">
+          <div class="choice"><input type="radio" name="style" id="style-pill" value="pill" checked><label for="style-pill"><span class="sw sw-pill">💀 <b>12</b></span><span>Pastille</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-card" value="card"><label for="style-card"><span class="sw sw-card">12</span><span>Carte</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-split" value="split"><label for="style-split"><span class="sw sw-split">12</span><span>Deux blocs</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-big" value="big"><label for="style-big"><span class="sw sw-big">12</span><span>Gros chiffre</span></label></div>
+          <div class="choice"><input type="radio" name="style" id="style-clean" value="clean"><label for="style-clean"><span class="sw sw-clean">💀 12</span><span>Texte seul</span></label></div>
+        </div>
+        <label class="field"><span>Couleur du chiffre</span><select name="vc"><option value="accent">Couleur d'accent</option><option value="text">Couleur du texte</option></select></label>
+        <label class="field"><span><span>Taille</span><output for="f-fs" data-unit=" px"></output></span><input type="range" id="f-fs" name="fs" min="20" max="160" value="64"></label>
+        <label class="field"><span>Alignement</span><select name="align"><option value="center">Centré</option><option value="left">À gauche</option><option value="right">À droite</option></select></label>
+      </fieldset>
+      <div data-theme-panel="minimal"></div>
+      <fieldset><button type="button" class="btn ghost small" id="reset" data-i18n="reset">Tout remettre par défaut</button></fieldset>
+    </form>
+
+    <div class="preview-col">
+      <div class="panel">
+        <div class="preview-bar">
+          <div class="title"><span class="live-dot"></span><span data-i18n="preview">Aperçu en direct</span></div>
+          <div class="seg" id="mode" role="group" aria-label="Source de l'aperçu">
+            <button type="button" data-mode="demo" aria-pressed="true" data-i18n="mode.demo">Démo</button>
+            <button type="button" data-mode="live" data-i18n="mode.mine">Ma chaîne</button>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage" id="stage">
+            <div class="fake-game"></div>
+            <div class="canvas" id="canvas"><iframe id="preview" title="Aperçu"></iframe></div>
+          </div>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="panel output">
+        <h2 data-i18n="out.title">Ton lien pour OBS</h2>
+        <div class="url-row">
+          <input type="text" id="url" readonly aria-label="Lien de l'overlay">
+          <button type="button" class="btn" id="copy" data-i18n="copy">Copier</button>
+        </div>
+        <ol class="steps">
+          <li><span data-i18n="frame.step1">Dans OBS, clique sur <b>+</b> dans <b>Sources</b>, puis choisis <b>Navigateur</b>.</span></li>
+          <li><span><span data-i18n="frame.step2">Colle le lien dans <b>URL</b> et règle la taille sur</span> <b id="size-txt">600 × 200</b>.</span></li>
+          <li><span>Dans le tchat, utilise les commandes ci-dessous. Le compteur est mémorisé, même si tu fermes OBS.</span></li>
+        </ol>
+        <ul class="cmds" id="cmds"></ul>
+        <div class="tip">Plusieurs compteurs ? Crée une source par compteur, avec une commande différente pour chacun (ex. « mort » et « victoire »).</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span data-i18n="foot.free">Skelvo Stream, 100 % gratuit. Fait par <a href="https://skelvo.fr/">Skelvo</a>.</span>
+    <a href="../" data-i18n="foot.all">Tous les outils</a>
+  </div>
+</footer>
+
+<script src="../assets/packs.js?v=1"></script>
+<script src="../assets/lang-en.js?v=2"></script>
+<script src="../assets/app.js?v=28"></script>
+<script>
+(function(){
+  'use strict';
+  SK.stage({ stage: document.getElementById('stage'), canvas: document.getElementById('canvas'),
+    buttons: document.querySelectorAll('#ratio button'),
+    sizeTxt: document.getElementById('size-txt'), storageKey: 'sk-compteur-size', def: { w: 600, h: 200 } });
+  SK.watchStatus(document.getElementById('status'));
+  var withDemo = SK.demoSwitch(document.querySelectorAll('#mode button'), function(){ ed.update(); });
+  var IDEAS = [['💀', 'Morts', 'mort'], ['🏆', 'Victoires', 'win'], ['😡', 'Rage-quits', 'rage'], ['☕', 'Cafés', 'cafe'], ['🤬', 'Gros mots', 'grosmot'], ['🎯', 'Headshots', 'hs'], ['🐞', 'Bugs', 'bug']];
+  var ideas = document.getElementById('ideas');
+  IDEAS.forEach(function(i){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'preset'; b.textContent = i[0] + ' ' + i[1];
+    b.addEventListener('click', function(){ ed.set({ icon: i[0], label: i[1], name: i[2] }); });
+    ideas.appendChild(b);
+  });
+  var cmds = document.getElementById('cmds');
+  function showCmds(p){
+    var n = '!' + (p.name || 'mort').toLowerCase().replace(/^!/, '').replace(/\s+/g, '');
+    cmds.textContent = '';
+    [[n + '+', SK.tr('ajoute 1 (ou {n}+ 3 pour ajouter 3)').replace('{n}', n)], [n + '-', SK.tr('retire 1')], [n + '= 12', SK.tr('met le compteur à 12 (modos)')]].forEach(function(r){
+      var li = document.createElement('li'), c = document.createElement('code');
+      c.textContent = r[0]; li.appendChild(c); li.appendChild(document.createTextNode(r[1])); cmds.appendChild(li);
+    });
+  }
+  var ed = SK.overlayEditor({
+    form: document.getElementById('settings'),
+    iframe: document.getElementById('preview'),
+    overlay: 'overlay.html',
+    storageKey: 'sk-compteur',
+    urlInput: document.getElementById('url'),
+    copyBtn: document.getElementById('copy'),
+    resetBtn: document.getElementById('reset'),
+    previewParams: function(p){ return withDemo(p); },
+    onChange: function(p){ showCmds(p); }
+  });
+
+})();
+</script>
+</body>
+</html>
