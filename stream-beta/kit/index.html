@@ -6,7 +6,7 @@
 <script>/* Retour au bon endroit : la page reste cachée le temps de se placer (voir assets/app.js) */
 try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&!location.hash&&(!n||n.type==='navigate')){document.documentElement.classList.add('sk-restoring');setTimeout(function(){document.documentElement.classList.remove('sk-restoring')},1500)}}catch(e){}</script>
 <style>.sk-restoring body{visibility:hidden}</style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Kit de stream complet et gratuit pour OBS — Skelvo Stream</title>
 <meta name="description" content="Un kit de stream complet et assorti en 2 minutes : contour caméra, tchat, alertes, écrans d'attente… et un fichier de scènes OBS prêt à importer. Gratuit, sans compte." />
 <link rel="canonical" href="https://skelvo.fr/skelvo-stream/kit/">
@@ -181,9 +181,13 @@ try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&perform
   /* ---------- Liens ---------- */
   function cleanCh(){ return String(chIn.value || '').toLowerCase().replace(/^[#@]/, '').replace(/[^a-z0-9_]/g, '').slice(0, 25); }
   function themeParams(){ var o = {}; THEME_KEYS.forEach(function(k){ o[k] = k === 'cf' ? '' : (pack.t[k] != null ? pack.t[k] : ''); }); return o; }
+  // clés d'overlay (connexion Twitch via le serveur), chargées en avance
+  var KEYS = {};
+  ['alertes', 'derniers', 'sons'].forEach(function(t){ SK.overlayKey(t).then(function(k){ if (k){ KEYS[t] = k; if (window.__kitRefresh) window.__kitRefresh(); } }); });
   function url(folder, params, page){
     var u = new URL(folder + '/' + (page || 'overlay.html'), ROOT);
-    Object.keys(params).forEach(function(k){ if (params[k] !== '' && params[k] != null) u.searchParams.set(k, params[k]); });
+    Object.keys(params).forEach(function(k){ if (params[k] !== '' && params[k] != null && k !== 'k') u.searchParams.set(k, params[k]); });
+    if (params.k && !page) u.hash = 'k=' + params.k;
     if (SK.lang === 'en' && !page) u.searchParams.set('lang', 'en');
     return u.href;
   }
@@ -194,8 +198,7 @@ try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&perform
     else p.ch = cleanCh();
     if (t.extra) Object.assign(p, t.extra);
     if (t.id === 'alertes' || t.id === 'derniers' || t.id === 'sons'){
-      var tw = SK.store.get('sk-twitch');
-      if (tw && tw.token) p.tk = tw.token;
+      if (KEYS[t.id]) p.k = KEYS[t.id];
     }
     return p;
   }
@@ -314,6 +317,7 @@ try{var k='sk-scroll:'+location.pathname,n=performance.getEntriesByType&&perform
 
   /* ---------- Mise à jour ---------- */
   var t = null;
+  window.__kitRefresh = function(){ try { renderLinks(); } catch(e){} };
   function update(){
     markPack();
     SK.store.set('sk-kit', { pack: pack.id, ch: chIn.value, label: labelIn.value, min: minIn.value, tools: enabled });

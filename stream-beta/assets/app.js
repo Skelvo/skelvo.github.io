@@ -18,6 +18,30 @@
   var SK = window.SK = window.SK || {};
   /* Identifiant de l'appli Twitch de Skelvo Stream (dev.twitch.tv), pour « Se connecter avec Twitch » */
   SK.TWITCH_CLIENT_ID = 'ev6zqsqwllocia5kuutcvlv4960ow7';
+  /* Serveur Skelvo (Cloudflare) : garde la connexion Twitch hors du navigateur.
+     Les overlays reçoivent une clé limitée (recevoir les événements), placée
+     après le # du lien OBS : cette partie n'est jamais envoyée aux serveurs web. */
+  SK.API = window.SK_API_TEST || 'https://api.skelvo.fr'; // SK_API_TEST : tests automatiques uniquement
+  SK.api = function(path, opts){
+    opts = opts || {};
+    return fetch(SK.API + path, { method: opts.method || 'GET', credentials: 'include', headers: { 'X-Skelvo': '1' } })
+      .then(function(r){ return r.json().then(function(d){ d.__status = r.status; return d; }); });
+  };
+  var meP = null;
+  SK.me = function(fresh){
+    if (!meP || fresh) meP = SK.api('/me').catch(function(){ return { connected: false, offline: true }; });
+    return meP;
+  };
+  var keyP = {};
+  SK.overlayKey = function(tool, rotate){
+    if (!keyP[tool] || rotate) keyP[tool] = SK.me().then(function(me){
+      if (!me.connected) return '';
+      return SK.api('/keys/' + tool + (rotate ? '/rotate' : ''), { method: rotate ? 'POST' : 'GET' }).then(function(d){ return d.key || ''; });
+    }).catch(function(){ return ''; });
+    return keyP[tool];
+  };
+  // ancienne version : le jeton Twitch était gardé dans le navigateur, on l'efface
+  try { localStorage.removeItem('sk-twitch'); localStorage.removeItem('sk-tw-state'); } catch(e){}
   SK.dict = SK.dict || {};
 
   /* ---------- Stockage local (protégé : navigation privée, OBS…) ---------- */
@@ -247,15 +271,20 @@
     writeForm(form, Object.assign({}, defaults, saved, fromUrl));
     (SK._imgShow || []).forEach(function(f){ f(); });
 
+    var authKey = '';
+    if (opts.auth) SK.overlayKey(typeof opts.auth === 'string' ? opts.auth : location.pathname.split('/').filter(Boolean).pop())
+      .then(function(k){ if (k){ authKey = k; update(); } });
     function buildUrl(p){
       var u = new URL(base.href);
       Object.keys(p).forEach(function(k){ u.searchParams.set(k, p[k]); });
       if (SK.lang === 'en') u.searchParams.set('lang', 'en');
-      // Outils qui profitent des connexions (page connexion/) : on ajoute les jetons au lien OBS
+      // Outils qui profitent des connexions : clé d'overlay (et clé StreamElements
+      // facultative) après le #, jamais dans la partie envoyée aux serveurs
       if (opts.auth){
-        var tw = SK.store.get('sk-twitch'), se = SK.seKey();
-        if (tw && tw.token) u.searchParams.set('tk', tw.token);
-        if (se) u.searchParams.set('se', se);
+        var h = new URLSearchParams(), se = SK.seKey();
+        if (authKey) h.set('k', authKey);
+        if (se) h.set('se', se);
+        if (String(h)) u.hash = String(h);
       }
       return u.href;
     }
@@ -348,6 +377,9 @@
     function setStatus(cls, text){ statusEl.className = 'status ' + cls; statusEl.textContent = text; }
     window.addEventListener('message', function(e){
       if (e.origin !== location.origin || !e.data || e.data.type !== 'sk-status') return;
+      var frames = document.querySelectorAll('iframe'), ok = false;
+      for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === e.source) ok = true;
+      if (!ok) return; // seul un aperçu de cette page peut donner son état
       var ch = e.data.channel ? '#' + e.data.channel : '';
       switch (e.data.state){
         case 'demo':       setStatus('demo', SK.t('st.demo', 'Aperçu de démonstration. Clique sur l\'autre bouton, en haut à droite, pour tester en vrai.')); break;
@@ -656,13 +688,14 @@
 
   /* Encart d'état des connexions : <div data-auth-box></div> */
   SK.authBox = function(holder){
-    var tw = SK.store.get('sk-twitch');
     var wrap = document.createElement('div'); wrap.className = 'auth-wrap';
     var d = document.createElement('div'); d.className = 'tip auth-box';
-    d.innerHTML = tw && tw.token
-      ? '✅ Twitch connecté : <b></b>. Les follows et tous les points de chaîne sont inclus. <a href="../connexion/">Gérer</a>'
-      : '🔌 Les follows et toutes les récompenses de points de chaîne demandent de <a href="../connexion/">connecter ta chaîne Twitch</a>.';
-    if (tw && tw.token) d.querySelector('b').textContent = tw.login;
+    d.innerHTML = '🔌 Les follows et toutes les récompenses de points de chaîne demandent de <a href="../connexion/">connecter ta chaîne Twitch</a>.';
+    SK.me().then(function(me){
+      if (!me.connected) return;
+      d.innerHTML = '✅ Twitch connecté : <b></b>. Les follows et tous les points de chaîne sont inclus dans ce lien, avec une clé limitée et révocable. <a href="../connexion/">Gérer</a>';
+      d.querySelector('b').textContent = me.login;
+    });
     wrap.appendChild(d);
     // Dons StreamElements : la clé se colle ici, elle n'est pas enregistrée
     var f = document.createElement('label'); f.className = 'field se-field';
@@ -842,9 +875,7 @@
   restoreScroll();
   setTimeout(function(){ if (document.documentElement.classList.contains('sk-restoring')) restoreScroll(); }, 0);
 
-  /* Pas de zoom (comme sur Tribune) : iOS ignore parfois user-scalable=no,
-     on bloque donc aussi le pincement à la main. Le double-tap est bloqué en CSS. */
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); }, { passive: false }); });
-  document.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  /* Zoom : autorisé (accessibilité). Seul le zoom accidentel au double-tap est
+     évité en CSS (touch-action: manipulation), le pincement reste possible. */
 
 })();
