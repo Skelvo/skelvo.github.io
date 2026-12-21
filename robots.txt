@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /stream-beta/
 
 Sitemap: https://skelvo.fr/sitemap.xml
