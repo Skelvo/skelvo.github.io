@@ -33,7 +33,8 @@ async function save({ filename, data }){
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-const paquet = fetch("donnees.json", { cache: "no-cache" }).then(r => r.json());
+const version = () => fetch("donnees.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(r.status); return r.text(); });
+let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réécrit à chaque construction : sert aussi de numéro de version
 async function essayer(brute){
   const p = await paquet;
   cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt"]);
@@ -70,7 +71,24 @@ const ouvert = (async () => {
     f.querySelector(".pave").onclick = e => { const b = e.target.closest("button"); if (b) touche(b.dataset.c); };
   });
 })();
+// Nouvelle version en ligne : un message propose de recharger. Ce qui était en train d'être écrit est remis après.
+let ecrit = () => null, avant = null; try { avant = JSON.parse(sessionStorage.getItem("qdp-ecrit")); sessionStorage.removeItem("qdp-ecrit"); } catch {}
+let vue, cherche = false;
+async function verifier(){
+  if (document.hidden || cherche || !texte) return; cherche = true;
+  try { const t = await version(); if (t !== texte && t !== vue && JSON.parse(t).donnees){ vue = t; annoncer(); } } catch {} finally { cherche = false; }
+}
+function annoncer(){
+  document.querySelector(".neuf")?.remove();
+  const d = document.createElement("div"); d.className = "neuf"; d.setAttribute("role", "status");
+  d.innerHTML = '<b>Nouvelle version disponible</b><div><button type="button" class="b">Plus tard</button><button type="button" class="b go">Mettre à jour</button></div>';
+  const [tard, go] = d.querySelectorAll("button");
+  tard.onclick = () => d.remove();
+  go.onclick = () => { go.disabled = true; go.textContent = "Mise à jour…"; try { sessionStorage.setItem("qdp-ecrit", JSON.stringify(ecrit())); } catch {} location.reload(); };
+  document.body.append(d);
+}
+addEventListener("visibilitychange", verifier); addEventListener("pageshow", verifier); addEventListener("online", verifier); setInterval(verifier, 60000);
 navigator.storage?.persist?.();
-window.claude = { use: async n => { await ouvert; return n === "db" ? { collection } : n === "downloads" ? { save } : null; } };
+window.claude = { hot: { snapshot: f => { ecrit = f; }, data: avant }, use: async n => { await ouvert; return n === "db" ? { collection } : n === "downloads" ? { save } : null; } };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 }
