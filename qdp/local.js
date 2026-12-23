@@ -14,11 +14,13 @@ async function telecharger(u, suivi = () => {}){
   return new Uint8Array(await new Blob(m).arrayBuffer());
 }
 window.fichier = async (u, suivi) => {
-  const f = noms[u]; if (!f) throw Error("fichier inconnu");
+  const f = u.replace(/^.*\/|\.\w+$/g, "") + ".bin";
   return new Blob([await ouvrirOctets(await telecharger("f/" + f, suivi))], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
 };
+// Le chemin donné à la page porte l'empreinte du fichier : une vidéo remplacée n'est jamais confondue avec l'ancienne
+const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) if (noms[v[c]]) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, noms[v[c]].replace(".bin", "")); return n; };
 // modifs : { "reels/id": champs changés } ou null si retiré
-const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = { ...base[k], ...modifs[k] }; return t; };
+const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = adresses({ ...base[k], ...modifs[k] }); return t; };
 const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } abonnes.forEach(f => f()); };
 const collection = c => ({
   doc: i => ({ update: async v => poser(c + "/" + i, { ...modifs[c + "/" + i], ...v }), delete: async () => poser(c + "/" + i, null) }),
@@ -34,11 +36,12 @@ async function save({ filename, data }){
   const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const version = () => fetch("donnees.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(r.status); return r.text(); });
-let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réécrit à chaque construction : sert aussi de numéro de version
+let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réécrit à chaque construction : change donc à chaque mise à jour
+async function ouvrirDonnees(p){ const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; base = d.base; }
 async function essayer(brute){
   const p = await paquet;
   cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt"]);
-  const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; base = d.base;
+  await ouvrirDonnees(p);
 }
 async function depuisCode(code){
   const p = await paquet, k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
@@ -71,23 +74,49 @@ const ouvert = (async () => {
     f.querySelector(".pave").onclick = e => { const b = e.target.closest("button"); if (b) touche(b.dataset.c); };
   });
 })();
-// Nouvelle version en ligne : un message propose de recharger. Ce qui était en train d'être écrit est remis après.
+// Contenu changé (vidéo, texte) : la liste se met à jour sur place, sans recharger.
+// Appli changée : rechargée au retour sur l'appli si rien n'est en cours, sinon un message le propose.
 let ecrit = () => null, avant = null; try { avant = JSON.parse(sessionStorage.getItem("qdp-ecrit")); sessionStorage.removeItem("qdp-ecrit"); } catch {}
-let vue, cherche = false;
-async function verifier(){
-  if (document.hidden || cherche || !texte) return; cherche = true;
-  try { const t = await version(); if (t !== texte && t !== vue && JSON.parse(t).donnees){ vue = t; annoncer(); } } catch {} finally { cherche = false; }
+let vue, cherche = false, minuteur;
+const tape = () => document.activeElement?.matches("textarea,input:not([type=checkbox])");
+const occupe = () => { const e = ecrit(); return tape() || !document.getElementById("lecteur").hidden || !!e && (!!e.idee || !!Object.keys(e.brouillons).length) || [...document.querySelectorAll("article .b")].some(b => b.disabled || b.textContent === "Prête, appuie encore"); };
+async function verifier(retour){
+  if (document.hidden || cherche || !texte || !cle || document.body.classList.contains("ferme")) return; cherche = true;
+  try {
+    const t = await version(), p = JSON.parse(t);
+    if (t !== texte && !tape()){ const deja = base; await ouvrirDonnees(p); texte = t; if (JSON.stringify(deja) !== JSON.stringify(base)) rafraichir(deja); }
+    if (p.appli && p.appli !== window.QDP_APPLI){
+      if (retour && !occupe() && sessionStorage.getItem("qdp-essai") !== p.appli){ sessionStorage.setItem("qdp-essai", p.appli); relancer(); }
+      else if (vue !== p.appli){ vue = p.appli; annoncer(); }
+    }
+  } catch {} finally { cherche = false; }
+}
+function rafraichir(deja){
+  // on garde sous les yeux la carte qu'Axoo regardait
+  const repere = scrollY > 80 && [...document.querySelectorAll("article,.ideas")].find(e => e.getBoundingClientRect().bottom > 80), y = repere && repere.getBoundingClientRect().top;
+  abonnes.forEach(f => f());
+  if (repere?.isConnected) scrollBy({ top: repere.getBoundingClientRect().top - y, behavior: "instant" });
+  const n = Object.keys(base).filter(k => k.startsWith("reels/") && !deja[k]);
+  if (n.length) bandeau(n.length > 1 ? n.length + " nouvelles vidéos ajoutées" : "Nouvelle vidéo : " + base[n[0]].titre, true);
+}
+function relancer(){ try { sessionStorage.setItem("qdp-ecrit", JSON.stringify({ ...ecrit(), y: scrollY })); } catch {} location.reload(); }
+function bandeau(texte, bref){
+  if (bref && document.querySelector(".neuf .r")) return;
+  document.querySelector(".neuf")?.remove(); clearTimeout(minuteur);
+  const d = document.createElement("div"), b = document.createElement("b"); d.className = "neuf"; d.setAttribute("role", "status"); b.textContent = texte; d.append(b); document.body.append(d);
+  if (bref) minuteur = setTimeout(() => d.remove(), 5000);
+  return d;
 }
 function annoncer(){
-  document.querySelector(".neuf")?.remove();
-  const d = document.createElement("div"); d.className = "neuf"; d.setAttribute("role", "status");
-  d.innerHTML = '<b>Nouvelle version disponible</b><div><button type="button" class="b">Plus tard</button><button type="button" class="b go">Mettre à jour</button></div>';
+  const d = bandeau("Nouvelle version disponible");
+  d.insertAdjacentHTML("beforeend", '<div class="r"><button type="button" class="b">Plus tard</button><button type="button" class="b go">Mettre à jour</button></div>');
   const [tard, go] = d.querySelectorAll("button");
   tard.onclick = () => d.remove();
-  go.onclick = () => { go.disabled = true; go.textContent = "Mise à jour…"; try { sessionStorage.setItem("qdp-ecrit", JSON.stringify(ecrit())); } catch {} location.reload(); };
-  document.body.append(d);
+  go.onclick = () => { go.disabled = true; go.textContent = "Mise à jour…"; relancer(); };
 }
-addEventListener("visibilitychange", verifier); addEventListener("pageshow", verifier); addEventListener("online", verifier); setInterval(verifier, 60000);
+addEventListener("visibilitychange", () => verifier(true)); addEventListener("pageshow", () => verifier(true)); addEventListener("online", () => verifier());
+addEventListener("focusout", () => setTimeout(verifier, 500)); setInterval(verifier, 30000);
+ouvert.then(() => { verifier(true); if (avant?.y) setTimeout(() => scrollTo({ top: avant.y, behavior: "instant" }), 300); });
 navigator.storage?.persist?.();
 window.claude = { hot: { snapshot: f => { ecrit = f; }, data: avant }, use: async n => { await ouvert; return n === "db" ? { collection } : n === "downloads" ? { save } : null; } };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
