@@ -18,7 +18,7 @@ window.fichier = async (u, suivi) => {
   return new Blob([await ouvrirOctets(await telecharger("f/" + f, suivi))], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
 };
 // modifs : { "reels/id": champs changés } ou null si retiré
-const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null) t[k] = { ...base[k], ...modifs[k] }; return t; };
+const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = { ...base[k], ...modifs[k] }; return t; };
 const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } abonnes.forEach(f => f()); };
 const collection = c => ({
   doc: i => ({ update: async v => poser(c + "/" + i, { ...modifs[c + "/" + i], ...v }), delete: async () => poser(c + "/" + i, null) }),

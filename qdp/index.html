@@ -196,6 +196,7 @@ function remplir(c){
 }
 function dessiner(){
   const vrais = reels.filter(r => !r.ancienne);
+  document.querySelector('[data-f="vieux"]').hidden = vrais.length === reels.length;
   $("nb").replaceChildren(...[[vrais.length, "vidéos"], ...RES.map(([k, nom]) => [vrais.filter(r => poste(r)[k]).length, "sur " + nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
   const vus = reels.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait"))).sort((a, b) => (b.numero || 0) - (a.numero || 0));
   const ordre = vus.map(r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); return c.e; });
