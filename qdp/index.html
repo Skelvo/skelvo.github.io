@@ -43,6 +43,9 @@ article{background:var(--card);border:1.5px solid var(--line);border-radius:20px
 .p img{width:100%;height:100%;object-fit:cover;display:block}
 .p span{position:absolute;inset:auto 0 0 0;background:#010e16;color:#fdefdf;font-weight:600;font-size:14px;padding:6px 0;text-align:center}
 .t h2{font-size:21px}
+#list .jour{grid-column:1/-1;font-size:24px;margin-top:10px}
+#list .jour small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:4px}
+.quand{display:inline-block;background:var(--btn);color:var(--btnt);border-radius:14px;padding:3px 12px;font-weight:700;font-size:14px;margin-bottom:8px}
 .t small{color:var(--soft);font-size:14px;display:block;margin:4px 0 8px}
 .k{display:grid;gap:4px}
 .k div{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
@@ -70,15 +73,15 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="606d8f698e70"</script>
+<script>window.QDP_APPLI="0d4f8d8b91ff"</script>
 <script src="local.js"></script>
 </head>
 <body>
 <header><div class="ban" role="img" aria-label="QDP Daily"></div><div class="w"><h1>Mes Réels</h1><div class="n" id="nb"></div></div></header>
 <main class="w">
   <div class="f" id="filtres">
-    <button data-f="tout" aria-pressed="true">Tout</button>
-    <button data-f="reste" aria-pressed="false">À poster</button>
+    <button data-f="reste" aria-pressed="true">À poster</button>
+    <button data-f="tout" aria-pressed="false">Tout</button>
     <button data-f="fait" aria-pressed="false">Postés</button>
     <button data-f="vieux" aria-pressed="false">Anciennes versions</button>
   </div>
@@ -97,12 +100,28 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 const RES = [["instagram","Instagram"],["youtube","YouTube"]];
 const $ = i => document.getElementById(i);
 const el = (tag, o = {}, ...enfants) => { const e = Object.assign(document.createElement(tag), o); e.append(...enfants); return e; };
-const auj = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"); };
+const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"), auj = () => iso(new Date());
 const sur = u => /^(videos|minis)\/[\w.-]+$/.test(u || "") ? u : "";   // seulement les fichiers de la page
-let reels = [], filtre = "tout", col = null, colI = null, dl = null;
+let reels = [], filtre = "reste", col = null, colI = null, dl = null;
 const cartes = {}, brouillons = {};
 const dire = m => { $("msg").textContent = m; $("msg").hidden = !m; };
 const poste = r => r.poste || {};
+// Le programme : une histoire vraie et une 3D par jour, dans l'ordre des numéros. Il se recalcule tout seul :
+// un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo) garde sa date.
+const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20] }, FIN = 21;
+const genre = r => r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : "vrai";
+const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
+const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
+function programme(liste){
+  const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
+  for (const g of ["vrai", "trois"]){
+    const serie = vrais.filter(r => genre(r) === g && !r.date).sort((a, b) => (a.numero || 0) - (b.numero || 0));
+    let j = serie.some(r => dates(r).includes(t)) || new Date().getHours() >= FIN ? plus(t, 1) : t;
+    for (const r of serie) if (!dates(r).length){ plan[r.id] = j; j = plus(j, 1); }
+  }
+  for (const r of vrais) if (r.date && !dates(r).length) plan[r.id] = r.date < t ? t : r.date;
+  return plan;
+}
 const nFait = r => RES.filter(([k]) => poste(r)[k]).length;
 
 async function ecrire(id, champs){
@@ -161,7 +180,7 @@ function creer(id){
   const c = { r: null }, q = {};
   q.img = el("img", { alt: "", loading: "lazy" });
   q.play = el("button", { className: "p", type: "button" }, q.img, el("span", { textContent: "Regarder" })); q.play.onclick = () => lire(c.r);
-  q.titre = el("h2"); q.info = el("small"); q.k = el("div", { className: "k" });
+  q.quand = el("span", { className: "quand" }); q.titre = el("h2"); q.info = el("small"); q.k = el("div", { className: "k" });
   q.cases = RES.map(([k, nom]) => {
     const i = el("input", { type: "checkbox", id: `c-${id}-${k}` }), d = el("input", { type: "date", id: `d-${id}-${k}` });
     d.setAttribute("aria-label", "Date de publication " + nom);
@@ -180,8 +199,8 @@ function creer(id){
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.dl = el("div", { className: "r" }, q.bv, q.bm),
-    el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
+  c.e = el("article", {}, el("div", { className: "t" }, q.play, el("div", {}, q.quand, q.titre, q.info, q.k)), q.dl = el("div", { className: "r" }, q.bv, q.bm),
+    q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
 function remplir(c){
@@ -193,18 +212,32 @@ function remplir(c){
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = r.description || "";
   if (b){ if (q.eyt.value !== b[0]) q.eyt.value = b[0]; if (q.edesc.value !== b[1]) q.edesc.value = b[1]; }
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
-  q.dl.hidden = !dl;
+  q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
+  q.play.lastChild.textContent = r.aVenir ? "Bientôt" : "Regarder";
+  const [nom, h] = GENRES[genre(r)], fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
+  q.quand.textContent = plan[r.id] ? (filtre === "reste" ? "" : jourCourt(plan[r.id]) + ", ") + h + " h : " + nom : fini.length === 1 ? nom + ", reste " + fini[0] : nom;
 }
+let plan = {}; const titresJour = {};
+const jourCourt = j => new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+const titreJour = (k, t, s = "") => { const e = titresJour[k] ??= el("h2", { className: "jour" }); e.replaceChildren(t, ...(s ? [el("small", { textContent: s })] : [])); return e; };
 function dessiner(){
-  const vrais = reels.filter(r => !r.ancienne);
-  document.querySelector('[data-f="vieux"]').hidden = vrais.length === reels.length;
+  const vrais = reels.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels);
+  document.querySelector('[data-f="vieux"]').hidden = !reels.some(r => r.ancienne);
   $("nb").replaceChildren(...[[vrais.length, "vidéos"], ...RES.map(([k, nom]) => [vrais.filter(r => poste(r)[k]).length, "sur " + nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
-  const vus = reels.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait"))).sort((a, b) => (b.numero || 0) - (a.numero || 0));
-  const ordre = vus.map(r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); return c.e; });
+  const vus = reels.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait")));
+  const ordre = [], carte = r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); ordre.push(c.e); };
+  if (filtre === "reste"){
+    const cle = r => plan[r.id] ? plan[r.id] + String(GENRES[genre(r)][1]).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
+    let j; for (const r of vus.sort((a, b) => cle(a) < cle(b) ? -1 : 1)){
+      const k = plan[r.id] || "reste"; if (k !== j) ordre.push(k === "reste" ? titreJour(k, "À finir", "Il manque encore un des deux réseaux.") : titreJour(k, jourDit(k))); j = k; carte(r);
+    }
+  } else vus.sort((a, b) => (b.numero || 0) - (a.numero || 0)).forEach(carte);
   const L = $("list"); if (!ordre.length) return L.replaceChildren(el("p", { textContent: reels.length ? "Rien ici pour l'instant." : "" }));
   if (ordre.length !== L.children.length || ordre.some((e, i) => e !== L.children[i])) L.replaceChildren(...ordre);
 }
 $("filtres").onclick = e => { const b = e.target.closest("button"); if (!b) return; filtre = b.dataset.f; for (const x of $("filtres").children) x.setAttribute("aria-pressed", x === b); dessiner(); };
+// Le jour change pendant que l'appli est ouverte : le programme suit
+let heure = new Date().getHours(); const suivre = () => { const h = new Date().getHours(); if (h !== heure && !document.hidden){ heure = h; dessiner(); } }; setInterval(suivre, 60000); addEventListener("visibilitychange", suivre);
 
 function dessinerIdees(liste){
   $("idees").replaceChildren(...liste.map(i => el("li", {}, el("span", {}, el("b", { textContent: i.titre || "" }), i.detail || ""), bouton("Retirer", async b => {

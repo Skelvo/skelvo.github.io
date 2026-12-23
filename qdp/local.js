@@ -96,7 +96,7 @@ function rafraichir(deja){
   const repere = scrollY > 80 && [...document.querySelectorAll("article,.ideas")].find(e => e.getBoundingClientRect().bottom > 80), y = repere && repere.getBoundingClientRect().top;
   abonnes.forEach(f => f());
   if (repere?.isConnected) scrollBy({ top: repere.getBoundingClientRect().top - y, behavior: "instant" });
-  const n = Object.keys(base).filter(k => k.startsWith("reels/") && !deja[k]);
+  const n = Object.keys(base).filter(k => k.startsWith("reels/") && !deja[k] && !base[k].aVenir);
   if (n.length) bandeau(n.length > 1 ? n.length + " nouvelles vidéos ajoutées" : "Nouvelle vidéo : " + base[n[0]].titre, true);
 }
 function relancer(){ try { sessionStorage.setItem("qdp-ecrit", JSON.stringify({ ...ecrit(), y: scrollY })); } catch {} location.reload(); }
