@@ -64,10 +64,11 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .ideas li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1.5px solid var(--line)}
 .ideas li b{display:block}.ideas li button{flex:none}
 .add{display:flex;gap:8px;max-width:720px}.add button{flex:none}
-dialog{border:0;border-radius:20px;overflow:hidden;background:#010e16;color:#fdefdf;padding:0;width:min(94vw,calc((100dvh - 110px)*9/16));max-width:none;max-height:none}
-dialog::backdrop{background:rgba(1,10,16,.86)}
-dialog video{display:block;width:100%;aspect-ratio:9/16;background:#010e16}
-dialog button{width:100%;min-height:50px;border:0;background:#fdefdf;color:#053657;font-weight:700}
+#lecteur{position:fixed;inset:0;z-index:9;background:#010e16;display:flex;flex-direction:column}
+#ecran{flex:1;min-height:0}
+#ecran video{display:block;width:100%;height:100%;object-fit:contain;background:#010e16}
+#lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
+#lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
 <script src="local.js"></script>
 </head>
@@ -88,7 +89,7 @@ dialog button{width:100%;min-height:50px;border:0;background:#fdefdf;color:#0536
     <form class="add" id="ajout"><input id="idee" maxlength="200" placeholder="Note une idée" aria-label="Nouvelle idée"><button class="b go">Ajouter</button></form>
   </section>
 </main>
-<dialog id="lecteur"><video id="film" controls playsinline></video><button id="fermer">Fermer</button></dialog>
+<div id="lecteur" role="dialog" aria-modal="true" aria-label="Lecteur vidéo" hidden><div id="ecran"></div><div><button id="plein" hidden>Plein écran</button><button id="fermer">Fermer</button></div></div>
 <script>
 {
 // Les vidéos sont dans la base (collection « reels »), pas ici : voir README.md
@@ -132,22 +133,28 @@ async function garder(b, url, nom){
 }
 const bouton = (nom, clic, cl = "b") => { const b = el("button", { className: cl, type: "button", textContent: nom }); b.dataset.nom = nom; b.onclick = () => clic(b); return b; };
 
+// Pas de miniature, de coins arrondis ni de <dialog> autour de la vidéo : sur iPhone l'image restait figée
+let ouvre = 0, lien = "";
+function fermer(){ ouvre++; const v = $("ecran").firstChild; if (v?.pause) v.pause(); $("ecran").replaceChildren(); if (lien) URL.revokeObjectURL(lien); lien = ""; $("lecteur").hidden = true; $("plein").hidden = true; }
 async function lire(r){
-  if (window.fichier){
-    const v = $("film"), f = $("fermer"), L = $("lecteur"); L.showModal(); v.poster = cartes[r.id].q.img.src;
+  fermer(); const moi = ++ouvre, u = sur(r.video), f = $("fermer"); $("lecteur").hidden = false; f.focus();
+  const montrer = src => {
+    const v = el("video", { id: "film", controls: true, playsInline: true, preload: "auto" }); v.setAttribute("playsinline", "");
+    $("ecran").replaceChildren(v); v.src = src; v.play().catch(() => {});
+    if (v.webkitEnterFullscreen){ $("plein").hidden = false; $("plein").onclick = () => { try { v.webkitEnterFullscreen(); } catch {} }; }
+    return v;
+  };
+  const complet = async () => {
     try {
-      const b = await prendre(sur(r.video), n => f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo");
-      if (L.open){ v.src = URL.createObjectURL(b); v.play().catch(() => {}); }
-    } catch { dire("La vidéo ne se charge pas. Vérifie ta connexion."); L.close(); }
-    f.textContent = "Fermer"; return;
-  }
-  const v = $("film"), src = sur(r.video); let secours = false;
-  v.onerror = async () => { if (secours || !v.src) return; secours = true; try { v.src = URL.createObjectURL(await charger(src, () => {})); v.play().catch(() => {}); } catch { dire("La vidéo ne se charge pas."); } };
-  v.poster = sur(r.mini); v.src = src; $("lecteur").showModal(); v.play().catch(() => {});
+      const b = prets[u] ??= await prendre(u, n => { if (moi === ouvre) f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo"; });
+      if (moi === ouvre) montrer(lien = URL.createObjectURL(b));
+    } catch { if (moi === ouvre){ fermer(); dire("La vidéo ne se charge pas. Vérifie ta connexion."); } }
+    f.textContent = "Fermer";
+  };
+  if (window.fichier) await complet(); else montrer(u).onerror = complet;
 }
-$("fermer").onclick = () => $("lecteur").close();
-$("lecteur").onclick = e => { if (e.target === $("lecteur")) $("lecteur").close(); };
-$("lecteur").onclose = () => { const v = $("film"); v.onerror = null; v.pause(); v.removeAttribute("src"); v.load(); };
+$("fermer").onclick = fermer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lecteur").hidden) fermer(); });
 
 function creer(id){
   const c = { r: null }, q = {};

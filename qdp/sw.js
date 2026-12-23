@@ -4,7 +4,8 @@ self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
-  e.respondWith(fetch(e.request).then(r => {
+  const lourd = e.request.url.endsWith(".bin");
+  e.respondWith(fetch(e.request, lourd ? {} : { cache: "no-cache" }).then(r => {
     if (r.ok && +r.headers.get("content-length") < 2e6){ const k = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(e.request, k))); }
     return r;
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
