@@ -5,6 +5,12 @@ const oct = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let cle, noms = {}, base = {}, modifs = lire("qdp-modifs", {});
+// Case TikTok ajoutée le 24 décembre 2026 : une seule fois, les vidéos déjà postées la prennent à la date des autres réseaux
+if (!lire("qdp-tiktok")) try {
+  const m = structuredClone(modifs);
+  for (const v of Object.values(m)) if (v?.poste && !v.poste.tiktok){ const d = [v.poste.instagram, v.poste.youtube].filter(Boolean).sort()[0]; if (d) v.poste = { ...v.poste, tiktok: d }; }
+  ecrire("qdp-modifs", m); ecrire("qdp-tiktok", 1); modifs = m;
+} catch {}
 const abonnes = [];
 const ouvrirOctets = b => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, cle, b.slice(12));
 async function telecharger(u, suivi = () => {}){
