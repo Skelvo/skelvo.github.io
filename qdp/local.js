@@ -12,6 +12,23 @@ if (!lire("qdp-tiktok")) try {
   ecrire("qdp-modifs", m); ecrire("qdp-tiktok", 1); modifs = m;
 } catch {}
 const abonnes = [];
+// Les coches sont aussi envoyées, chiffrées avec le code, dans la table qdp_coches (Supabase) : Claude voit ce qui est posté.
+// Le téléphone reste le maître : sans réseau, l'envoi est retenté plus tard. L'accès ci-dessous est public, il ne permet que d'écrire avec le bon code.
+const RANGER = "https://aitbhskkwoqmoqfpogph.supabase.co/rest/v1/rpc/qdp_ranger", ACCES = "sb_publishable_84rSs3LwBpdWs4qbPd5zkA_dOh-ci4s";
+let jeton, envoi = false, retard;
+const enBase64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+async function envoyer(){
+  if (!jeton || !cle || envoi) return;
+  const t = JSON.stringify(modifs); if (lire("qdp-envoye") === t) return;
+  envoi = true;
+  try {
+    let a = lire("qdp-appareil"); if (!a) ecrire("qdp-appareil", a = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, "0")).join(""));
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cle, new TextEncoder().encode(t))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
+    const r = await fetch(RANGER, { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, p_appareil: a, p_contenu: enBase64(b) }) });
+    if (r.ok && await r.json() === true) ecrire("qdp-envoye", t);
+  } catch {} finally { envoi = false; }
+}
+const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(envoyer, 1500); };
 const ouvrirOctets = b => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, cle, b.slice(12));
 async function telecharger(u, suivi = () => {}){
   const r = await fetch(u); if (!r.ok) throw Error(r.status);
@@ -27,7 +44,7 @@ window.fichier = async (u, suivi) => {
 const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) if (noms[v[c]]) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, noms[v[c]].replace(".bin", "")); return n; };
 // modifs : { "reels/id": champs changés } ou null si retiré
 const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = adresses({ ...base[k], ...modifs[k] }); return t; };
-const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } abonnes.forEach(f => f()); };
+const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
 const collection = c => ({
   doc: i => ({ update: async v => poser(c + "/" + i, { ...modifs[c + "/" + i], ...v }), delete: async () => poser(c + "/" + i, null) }),
   add: async v => poser(c + "/" + Date.now(), v),
@@ -46,8 +63,10 @@ let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réé
 async function ouvrirDonnees(p){ const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; base = d.base; }
 async function essayer(brute){
   const p = await paquet;
-  cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt"]);
+  cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt", "encrypt"]);
   await ouvrirDonnees(p);
+  const h = await crypto.subtle.digest("SHA-256", new Uint8Array([...brute, ...new TextEncoder().encode("qdp-ecriture")]));
+  jeton = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 async function depuisCode(code){
   const p = await paquet, k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
@@ -87,6 +106,7 @@ let vue, cherche = false, minuteur;
 const tape = () => document.activeElement?.matches("textarea,input:not([type=checkbox])");
 const occupe = () => { const e = ecrit(); return tape() || !document.getElementById("lecteur").hidden || !!e && (!!e.idee || !!Object.keys(e.brouillons).length) || [...document.querySelectorAll("article .b")].some(b => b.disabled || b.textContent === "Prête, appuie encore"); };
 async function verifier(retour){
+  envoyer();
   if (document.hidden || cherche || !texte || !cle || document.body.classList.contains("ferme")) return; cherche = true;
   try {
     const t = await version(), p = JSON.parse(t);
