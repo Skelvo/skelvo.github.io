@@ -67,7 +67,7 @@ article{background:var(--card);border:1.5px solid var(--line);border-radius:20px
 .x{display:grid;gap:4px}
 .x h3{font-size:14px;font-weight:600;color:var(--soft)}
 .x p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.x .yt{font-weight:700}.son{margin:0;font-weight:700;overflow-wrap:anywhere}
+.x .yt{font-weight:700}.son{margin:0;font-weight:700;overflow-wrap:anywhere}.idee{margin:0;overflow-wrap:anywhere}.idee a{color:inherit;font-weight:700;display:inline-block;padding:8px 0}
 .r{display:flex;flex-wrap:wrap;gap:8px}
 .b:disabled{opacity:.6}
 textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--in);padding:10px 14px;border-radius:14px}
@@ -83,7 +83,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="51ffbc97c8cb"</script>
+<script>window.QDP_APPLI="3b98e0e02c77"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -121,20 +121,23 @@ const poste = r => r.poste || {};
 // Le programme : une histoire vraie et une 3D par jour, dans l'ordre des numéros. Il se recalcule tout seul :
 // un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo, La ville) garde sa date.
 const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19] }, FIN = 21;
+// Splitlings : un style par créneau, donc trois vidéos différentes chaque jour (« style » dans textes.json)
+const STYLES = { musique: ["Musique", 19], bille: ["Une seule bille", 17], jeu: ["Niveau de jeu", 13], detente: ["Détente", 17, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
 // Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, les autres sur QDP Daily
 const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : "qdp";
 let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
-const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.heure || GENRES[genre(r)][1], logo = c => el("img", { src: COMPTES[c][1], alt: "" });
+const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.heure || style(r)[1], logo = c => el("img", { src: COMPTES[c][1], alt: "" });
 const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
-  const special = g => new Set(vrais.filter(r => r.date && (genre(r) === g || g !== "split" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
-  for (const g of ["vrai", "trois", "split"]){
-    const pris = special(g), libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
-    const serie = vrais.filter(r => genre(r) === g && !r.date).sort((a, b) => (a.numero || 0) - (b.numero || 0));
+  const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
+  for (const g of ["vrai", "trois", "split", "musique", "bille", "jeu"]){
+    const pris = special(g); if (g in STYLES){ const n = {}; for (const r of vrais) if (r.date && r.style && (n[r.date] = (n[r.date] || 0) + 1) > 2) pris.add(r.date); }   // trois vidéos déjà calées ce jour-là : on n'en rajoute pas
+    const libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
+    const serie = vrais.filter(r => serieDe(r) === g && !r.date).sort((a, b) => (a.style === "detente") - (b.style === "detente") || (a.numero || 0) - (b.numero || 0));
     let j = serie.some(r => dates(r).includes(t)) || new Date().getHours() >= FIN ? plus(t, 1) : t;
     for (const r of serie) if (!dates(r).length){ plan[r.id] = j = libre(j); j = plus(j, 1); }
   }
@@ -195,7 +198,7 @@ async function lire(r){
 $("fermer").onclick = fermer;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lecteur").hidden) fermer(); });
 
-const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut", "spl-15-cadeau": "cadeau", "spl-17-anneau": "anneau" };   // vidéos prêtes pour l'atelier son
+const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut", "spl-15-cadeau": "cadeau", "spl-17-anneau": "anneau", "spl-18-couloir": "couloir" };   // vidéos prêtes pour l'atelier son
 // Vidéos finies dans l'atelier son : gardées sur ce téléphone, elles remplacent la vidéo sans musique dans la fiche
 const musiques = {};
 const boite = () => new Promise((ok, non) => { const q = indexedDB.open("atelier-videos", 1); q.onupgradeneeded = () => q.result.createObjectStore("v", { keyPath: "id" }); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); });
@@ -241,7 +244,7 @@ function creer(id){
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
+  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
@@ -252,12 +255,13 @@ function remplir(c){
   q.play.setAttribute("aria-label", "Regarder " + r.titre); q.play.disabled = !sur(r.video);
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
+  { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: r.bpm + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${c.bpm} BPM). `, el("a", { href: "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
   if (q.bs){ const m = musiques[r.id]; q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + m.nom + " »" : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m; }
   if (b){ if (q.eyt.value !== b[0]) q.eyt.value = b[0]; if (q.edesc.value !== b[1]) q.edesc.value = b[1]; }
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
   q.play.lastChild.textContent = r.aVenir ? "Bientôt" : "Regarder";
-  const nom = GENRES[genre(r)][0], h = heureDe(r), fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
+  const nom = style(r)[0], h = heureDe(r), fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
   q.quand.hidden = !plan[r.id] && (!fini.length || fini.length === RES.length);
   q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: h + " h" })] : []));
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
