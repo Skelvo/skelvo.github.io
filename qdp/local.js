@@ -128,8 +128,9 @@ async function verifier(retour){
   try {
     const t = await version(), p = JSON.parse(t);
     if ((t !== texte || p.comptes && !cle2) && !tape()){ const deja = base; await ouvrirDonnees(p); texte = t; if (JSON.stringify(deja) !== JSON.stringify(base)) rafraichir(deja); }
-    if (p.appli && p.appli !== window.QDP_APPLI){
-      if (retour && !occupe() && sessionStorage.getItem("qdp-essai") !== p.appli){ sessionStorage.setItem("qdp-essai", p.appli); relancer(); }
+    // une seule tentative par version : si la page et donnees.json ne donnent pas le même numéro, le message ne revient pas en boucle
+    if (p.appli && p.appli !== window.QDP_APPLI && lire("qdp-essai") !== p.appli){
+      if (retour && !occupe()){ essaye(p.appli); relancer(); }
       else if (vue !== p.appli){ vue = p.appli; annoncer(); }
     }
   } catch {} finally { cherche = false; }
@@ -142,6 +143,7 @@ function rafraichir(deja){
   const n = Object.keys(base).filter(k => k.startsWith("reels/") && !deja[k] && !base[k].aVenir);
   if (n.length) bandeau(n.length > 1 ? n.length + " nouvelles vidéos ajoutées" : "Nouvelle vidéo : " + base[n[0]].titre, true);
 }
+function essaye(v){ try { ecrire("qdp-essai", v); } catch {} }
 function relancer(){ try { sessionStorage.setItem("qdp-ecrit", JSON.stringify({ ...ecrit(), y: scrollY })); } catch {} location.reload(); }
 function bandeau(texte, bref){
   if (bref && document.querySelector(".neuf .r")) return;
@@ -155,7 +157,7 @@ function annoncer(){
   d.insertAdjacentHTML("beforeend", '<div class="r"><button type="button" class="b">Plus tard</button><button type="button" class="b go">Mettre à jour</button></div>');
   const [tard, go] = d.querySelectorAll("button");
   tard.onclick = () => d.remove();
-  go.onclick = () => { go.disabled = true; go.textContent = "Mise à jour…"; relancer(); };
+  go.onclick = () => { go.disabled = true; go.textContent = "Mise à jour…"; essaye(vue); relancer(); };
 }
 addEventListener("visibilitychange", () => verifier(true)); addEventListener("pageshow", () => verifier(true)); addEventListener("online", () => verifier());
 addEventListener("focusout", () => setTimeout(verifier, 500)); setInterval(verifier, 30000);
