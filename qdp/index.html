@@ -84,7 +84,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="929b6ecc4c40"</script>
+<script>window.QDP_APPLI="fe446261b5d0"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -206,11 +206,16 @@ const boite = () => new Promise((ok, non) => { const q = indexedDB.open("atelier
 const dansBoite = async (m, f) => { const d = await boite(); return new Promise((ok, non) => { const t = d.transaction("v", m), q = f(t.objectStore("v")); t.oncomplete = () => { ok(q.result); d.close(); }; t.onerror = t.onabort = () => { non(t.error); d.close(); }; }); };
 async function lireMusiques(){
   if (!window.fichier) return;
-  try { const l = await dansBoite("readonly", s => s.getAll()); let change = false;
+  try { const cles = await dansBoite("readonly", s => s.getAllKeys()), l = []; let change = false, faits = {}; try { faits = JSON.parse(localStorage.getItem("atelier-mixes")) || {}; } catch {}
+    // une par une : tout lire d'un coup (30 Mo chacune) peut échouer sur iPhone, et on verrait la vidéo de base
+    for (const k of cles){
+      const m = musiques[k]; if (m && (!faits[k] || faits[k] === m.le)){ l.push({ id: k, nom: m.nom, le: m.le }); continue; }
+      try { const x = await dansBoite("readonly", s => s.get(k)); if (x) l.push(x); } catch (e) { console.warn(k, e); }
+    }
     for (const k of Object.keys(musiques)) if (!l.some(x => x.id === k)){ delete musiques[k]; change = true; }
     for (const x of l) if (musiques[x.id]?.le !== x.le){ musiques[x.id] = { nom: x.nom, credit: x.credit, le: x.le, blob: new Blob([x.data], { type: "video/mp4" }) }; change = true; }
     if (change && reels.length) dessiner();
-    if (reels.length && col) for (const x of l){ const r = reels.find(r => r.id === x.id); if (r && r.musiqueMise !== x.nom) await ecrire(x.id, { musiqueMise: x.nom }); }   // l'atelier son la montre en vert, à tous les endroits où l'appli est ouverte
+    if (reels.length && col) for (const x of l){ const r = reels.find(r => r.id === x.id); if (r && r.musiqueMise !== x.nom && musiques[x.id]) await ecrire(x.id, { musiqueMise: x.nom }); }   // l'atelier son la montre en vert, à tous les endroits où l'appli est ouverte
   } catch {}
 }
 const texteDe = r => [r.description, musiques[r.id]?.credit].filter(Boolean).join("\n\n");
@@ -246,7 +251,13 @@ function creer(id){
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "" }); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
+  q.fr = el("input", { type: "file", accept: "video/*", hidden: true }); q.fr.onchange = async () => {
+    const f = q.fr.files[0]; q.fr.value = ""; if (!f) return; q.br.disabled = true; q.br.textContent = "Je la range…";
+    try { const le = Date.now(), data = await f.arrayBuffer(); await dansBoite("readwrite", s => s.put({ id, nom: c.r.musiqueMise || "ma musique", credit: "", le, data })); try { localStorage.setItem("atelier-mixes", JSON.stringify({ ...JSON.parse(localStorage.getItem("atelier-mixes") || "{}"), [id]: le })); } catch {} await lireMusiques(); dire(""); }
+    catch { dire("Pas pu la ranger, il manque peut-être de la place sur le téléphone. Tu peux la poster directement depuis Photos."); }
+    q.br.disabled = false; q.br.textContent = q.br.dataset.nom;
+  };
+  c.e = el("article", {}, q.fr, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "" }); await lireMusiques(); } catch {} b.disabled = false; }), q.br = bouton("Remettre ma vidéo", () => q.fr.click())] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
@@ -258,7 +269,10 @@ function remplir(c){
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
   { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: r.bpm + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${c.bpm} BPM). `, el("a", { href: "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
-  if (q.bs){ const m = musiques[r.id]; q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + m.nom + " »" : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m; }
+  if (q.bs){ const m = musiques[r.id]; q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + m.nom + " »" : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m;
+    // musique déjà mise, mais la vidéo n'est pas dans cette mémoire : on le dit, pour ne jamais poster la vidéo de base par erreur
+    const perdue = !m && r.musiqueMise; q.br.hidden = !perdue; q.bv.textContent = q.bv.dataset.nom = perdue ? "Enregistrer sans ma musique" : "Enregistrer la vidéo"; q.bv.classList.toggle("go", !perdue); q.br.classList.toggle("go", !!perdue);
+    if (perdue){ q.son.hidden = false; q.son.textContent = "⚠ Ta version avec « " + r.musiqueMise + " » n'est plus gardée ici. Si tu l'as dans Photos, remets-la. Sinon, touche « Mettre un morceau »."; } }
   if (b){ if (q.eyt.value !== b[0]) q.eyt.value = b[0]; if (q.edesc.value !== b[1]) q.edesc.value = b[1]; }
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
