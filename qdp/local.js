@@ -42,6 +42,35 @@ async function envoyerSplit(){
   } catch {} finally { envoi2 = false; }
 }
 const toutEnvoyer = async () => { await envoyer(); await envoyerSplit(); };
+// Les coches se retrouvent partout (Safari, écran d'accueil, autre téléphone, mémoire vidée) : on relit la copie en ligne et on complète.
+// _q garde l'heure de chaque champ changé : en cas de désaccord, le plus récent gagne ; sans heure, une coche présente gagne sur une absente.
+const plat = v => { const p = {}; for (const [c, x] of Object.entries(v || {})) if (c !== "_q"){ if (c === "poste" || c === "quand") for (const [r, y] of Object.entries(x || {})) p[c + "." + r] = y; else p[c] = x; } return p; };
+function dater(avant, v){
+  if (!v) return v; const a = plat(avant), n = plat(v), q = { ...avant?._q }, t = new Date().toISOString();
+  for (const c in n) if (JSON.stringify(a[c]) !== JSON.stringify(n[c])) q[c] = t; return { ...v, _q: q };
+}
+function reunir(ici, la){
+  if (ici === null || la === null) return null; if (!ici || !la) return ici || la;
+  const a = plat(ici), b = plat(la), qa = ici._q || {}, qb = la._q || {}, r = { _q: {} };
+  for (const c of new Set([...Object.keys(a), ...Object.keys(b)])){
+    const ta = qa[c] || "", tb = qb[c] || "", x = !(c in a) || tb > ta || tb === ta && !a[c] && c in b ? b[c] : a[c], [o, k] = c.split(".");
+    if (k) (r[o] ??= {})[k] = x; else r[c] = x; if (ta || tb) r._q[c] = ta > tb ? ta : tb;
+  }
+  return r;
+}
+const range = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+let lecture = false;
+async function retrouver(){
+  if (!jeton || !cle || lecture) return; lecture = true;
+  try {
+    const r = await fetch(RANGER.replace("qdp_ranger", "qdp_lire"), { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton }), signal: AbortSignal.timeout(15000) });
+    const l = r.ok && await r.json(); if (!Array.isArray(l)) return;
+    const copies = []; for (const x of l) try { copies.push(JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(x))))); } catch {}
+    const m = { ...modifs }; for (const c of copies) for (const k in c) m[k] = k in m ? reunir(m[k], c[k]) : c[k];
+    if (range(m) !== range(modifs)){ ecrire("qdp-modifs", m); modifs = m; abonnes.forEach(f => f()); }
+  } catch {} finally { lecture = false; }
+}
+const synchroniser = async () => { await retrouver(); await toutEnvoyer(); };
 const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(toutEnvoyer, 1500); };
 const ouvrirOctets = (b, k = cle) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
 // Deuxième compte (Splitlings) : textes dans comptes.json, fichiers dans f/, chiffrés avec une autre clé que Supabase ne donne qu'au bon jeton
@@ -63,7 +92,7 @@ window.fichier = async (u, suivi) => {
 const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) { const f = noms[v[c]] || noms2[v[c]]; if (f) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, f.replace(".bin", "")); } return n; };
 // modifs : { "reels/id": champs changés } ou null si retiré
 const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = adresses({ ...base[k], ...modifs[k] }); return t; };
-const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
+const poser = (k, v) => { const avant = modifs[k]; modifs[k] = dater(avant, v); try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
 const collection = c => ({
   doc: i => ({ update: async v => poser(c + "/" + i, { ...modifs[c + "/" + i], ...v }), delete: async () => poser(c + "/" + i, null) }),
   add: async v => poser(c + "/" + Date.now(), v),
@@ -140,7 +169,7 @@ let vue, cherche = false, minuteur;
 const tape = () => document.activeElement?.matches("textarea,input:not([type=checkbox])");
 const occupe = () => { const e = ecrit(); return tape() || !document.getElementById("lecteur").hidden || !!e && (!!e.idee || !!Object.keys(e.brouillons).length) || [...document.querySelectorAll("article .b")].some(b => b.disabled || b.textContent === "Prête, appuie encore"); };
 async function verifier(retour){
-  toutEnvoyer();
+  synchroniser();
   if (document.hidden || cherche || !texte || !cle || document.body.classList.contains("ferme")) return; cherche = true;
   try {
     const t = await version(), p = JSON.parse(t);
