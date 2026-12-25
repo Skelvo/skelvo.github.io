@@ -84,7 +84,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="8a69908bbe82"</script>
+<script>window.QDP_APPLI="929b6ecc4c40"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -210,6 +210,7 @@ async function lireMusiques(){
     for (const k of Object.keys(musiques)) if (!l.some(x => x.id === k)){ delete musiques[k]; change = true; }
     for (const x of l) if (musiques[x.id]?.le !== x.le){ musiques[x.id] = { nom: x.nom, credit: x.credit, le: x.le, blob: new Blob([x.data], { type: "video/mp4" }) }; change = true; }
     if (change && reels.length) dessiner();
+    if (reels.length && col) for (const x of l){ const r = reels.find(r => r.id === x.id); if (r && r.musiqueMise !== x.nom) await ecrire(x.id, { musiqueMise: x.nom }); }   // l'atelier son la montre en vert, à tous les endroits où l'appli est ouverte
   } catch {}
 }
 const texteDe = r => [r.description, musiques[r.id]?.credit].filter(Boolean).join("\n\n");
@@ -245,7 +246,7 @@ function creer(id){
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
+  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "" }); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
