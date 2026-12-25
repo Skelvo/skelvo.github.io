@@ -83,7 +83,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="584d1427077a"</script>
+<script>window.QDP_APPLI="e97b12ef9206"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -97,7 +97,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
     <button data-f="vieux" aria-pressed="false">Anciennes versions</button>
   </div>
   <div id="msg" role="status">Chargement…</div>
-  <details class="ag" id="agenda" open hidden><summary>Programme des 7 jours</summary><div id="jours"></div></details>
+  <details class="ag" id="agenda" hidden><summary>Programme des 7 jours</summary><div id="jours"></div></details>
   <div id="list"></div>
   <section class="ideas">
     <h2 id="tidees">Prochaines histoires</h2>
@@ -114,7 +114,7 @@ const $ = i => document.getElementById(i);
 const el = (tag, o = {}, ...enfants) => { const e = Object.assign(document.createElement(tag), o); e.append(...enfants); return e; };
 const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"), auj = () => iso(new Date());
 const sur = u => /^(videos|minis)\/[\w.-]+$/.test(u || "") ? u : "";   // seulement les fichiers de la page
-let reels = [], filtre = "reste", col = null, colI = null, dl = null;
+let reels = [], filtre = "reste", replacer = true, col = null, colI = null, dl = null;
 const cartes = {}, brouillons = {};
 const dire = m => { $("msg").textContent = m; $("msg").hidden = !m; };
 const poste = r => r.poste || {};
@@ -270,7 +270,13 @@ function dessinerAgenda(liste){
   }
   $("agenda").hidden = !jours.length || filtre !== "reste"; $("jours").replaceChildren(...jours.map(x => x.e));
 }
-$("filtres").onclick = e => { const b = e.target.closest("button"); if (!b) return; filtre = b.dataset.f; for (const x of $("filtres").children) x.setAttribute("aria-pressed", x === b); dessiner(); };
+$("filtres").onclick = e => { const b = e.target.closest("button"); if (!b) return; filtre = b.dataset.f; garderVue(); for (const x of $("filtres").children) x.setAttribute("aria-pressed", x === b); dessiner(); };
+// L'appli rouvre là où Axoo était : compte (qdp-compte), onglet et endroit dans la liste
+function garderVue(){ try { localStorage.setItem("qdp-vue", JSON.stringify({ f: filtre, y: Math.round(scrollY) })); } catch {} }
+history.scrollRestoration = "manual"; let vueGardee = null; try { vueGardee = JSON.parse(localStorage.getItem("qdp-vue")); } catch {}
+if (vueGardee && document.querySelector(`[data-f="${CSS.escape(vueGardee.f || "")}"]`)){ filtre = vueGardee.f; for (const x of $("filtres").children) x.setAttribute("aria-pressed", x.dataset.f === filtre); }
+addEventListener("pagehide", () => { if (!replacer) garderVue(); }); addEventListener("visibilitychange", () => { if (document.hidden && !replacer) garderVue(); });
+function reprendrePlace(){ if (!replacer || !reels.length) return; replacer = false; const y = vueGardee?.y; if (y > 0) requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); }
 // Le jour change pendant que l'appli est ouverte : le programme suit
 let heure = new Date().getHours(); const suivre = () => { const h = new Date().getHours(); if (h !== heure && !document.hidden){ heure = h; dessiner(); } }; setInterval(suivre, 60000); addEventListener("visibilitychange", suivre);
 
@@ -299,7 +305,7 @@ hot?.ready ? hot.ready(reprendre) : reprendre(hot?.data);
   col = db.collection("reels"); colI = db.collection("idees");
   const lent = setTimeout(() => dire("Ça met du temps à arriver…"), 10000);
   const docs = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-  col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
+  col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); reprendrePlace(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
   colI.onSnapshot(s => dessinerIdees(docs(s).sort((a, b) => (a.rang || 0) - (b.rang || 0))), () => {});
 })();
 }
