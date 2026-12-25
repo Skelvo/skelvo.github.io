@@ -38,9 +38,12 @@ async function telecharger(u, suivi = () => {}){
   for (;;){ const { done, value } = await l.read(); if (done) break; m.push(value); suivi(n += value.length); }
   return new Uint8Array(await new Blob(m).arrayBuffer());
 }
+// Les vidéos sont sur la branche « videos » du dépôt (mises en ligne rapides), les miniatures à côté de l'appli ; chacun peut servir de secours à l'autre
+const VIDEOS = "https://raw.githubusercontent.com/Skelvo/skelvo.github.io/videos/f/";
+async function chercher(f, video, suivi){ const l = video ? [VIDEOS, "f/"] : ["f/", VIDEOS]; try { return await telecharger(l[0] + f, suivi); } catch { return telecharger(l[1] + f, suivi); } }
 window.fichier = async (u, suivi) => {
   const f = u.replace(/^.*\/|\.\w+$/g, "") + ".bin";
-  return new Blob([await ouvrirOctets(await telecharger("f/" + f, suivi), Object.values(noms2).includes(f) ? cle2 : cle)], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
+  return new Blob([await ouvrirOctets(await chercher(f, u.endsWith(".mp4"), suivi), Object.values(noms2).includes(f) ? cle2 : cle)], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
 };
 // Le chemin donné à la page porte l'empreinte du fichier : une vidéo remplacée n'est jamais confondue avec l'ancienne
 const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) { const f = noms[v[c]] || noms2[v[c]]; if (f) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, f.replace(".bin", "")); } return n; };
