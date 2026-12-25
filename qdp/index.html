@@ -67,7 +67,7 @@ article{background:var(--card);border:1.5px solid var(--line);border-radius:20px
 .x{display:grid;gap:4px}
 .x h3{font-size:14px;font-weight:600;color:var(--soft)}
 .x p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.x .yt{font-weight:700}
+.x .yt{font-weight:700}.son{margin:0;font-weight:700;overflow-wrap:anywhere}
 .r{display:flex;flex-wrap:wrap;gap:8px}
 .b:disabled{opacity:.6}
 textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--in);padding:10px 14px;border-radius:14px}
@@ -83,7 +83,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="31c13696c36e"</script>
+<script>window.QDP_APPLI="ad325541c303"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -161,10 +161,10 @@ async function charger(url, suivi){
 }
 // Dans l'appli (GitHub), local.js fournit window.fichier, qui déchiffre
 const prendre = window.fichier || charger, prets = {};
-async function garder(b, url, nom){
+async function garder(b, url, nom, pret){
   b.disabled = true;
   try {
-    const blob = prets[url] ??= await prendre(url, n => b.textContent = (n/1e6).toFixed(0) + " Mo…");
+    const blob = pret || (prets[url] ??= await prendre(url, n => b.textContent = (n/1e6).toFixed(0) + " Mo…"));
     b.textContent = "Confirme…";
     await dl.save({ filename: nom, data: blob }); b.textContent = "Enregistré"; delete prets[url];
   } catch (e) { if (e && e.code === "encore"){ b.textContent = "Prête, appuie encore"; b.disabled = false; return; } b.textContent = e && e.code === "declined" ? "Annulé" : "Ça n'a pas marché"; }
@@ -185,7 +185,7 @@ async function lire(r){
   };
   const complet = async () => {
     try {
-      const b = prets[u] ??= await prendre(u, n => { if (moi === ouvre) f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo"; });
+      const b = musiques[r.id]?.blob || (prets[u] ??= await prendre(u, n => { if (moi === ouvre) f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo"; }));
       if (moi === ouvre) montrer(lien = URL.createObjectURL(b));
     } catch { if (moi === ouvre){ fermer(); dire("La vidéo ne se charge pas. Vérifie ta connexion."); } }
     f.textContent = "Fermer";
@@ -196,6 +196,28 @@ $("fermer").onclick = fermer;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lecteur").hidden) fermer(); });
 
 const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut", "spl-15-cadeau": "cadeau" };   // vidéos prêtes pour l'atelier son
+// Vidéos finies dans l'atelier son : gardées sur ce téléphone, elles remplacent la vidéo sans musique dans la fiche
+const musiques = {};
+const boite = () => new Promise((ok, non) => { const q = indexedDB.open("atelier-videos", 1); q.onupgradeneeded = () => q.result.createObjectStore("v", { keyPath: "id" }); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); });
+const dansBoite = async (m, f) => { const d = await boite(); return new Promise((ok, non) => { const t = d.transaction("v", m), q = f(t.objectStore("v")); t.oncomplete = () => { ok(q.result); d.close(); }; t.onerror = t.onabort = () => { non(t.error); d.close(); }; }); };
+async function lireMusiques(){
+  if (!window.fichier) return;
+  try { const l = await dansBoite("readonly", s => s.getAll()); let change = false;
+    for (const k of Object.keys(musiques)) if (!l.some(x => x.id === k)){ delete musiques[k]; change = true; }
+    for (const x of l) if (musiques[x.id]?.le !== x.le){ musiques[x.id] = { nom: x.nom, credit: x.credit, le: x.le, blob: new Blob([x.data], { type: "video/mp4" }) }; change = true; }
+    if (change && reels.length) dessiner();
+  } catch {}
+}
+const texteDe = r => [r.description, musiques[r.id]?.credit].filter(Boolean).join("\n\n");
+// L'atelier renvoie ici avec #id de la fiche
+function allerFiche(){
+  const id = location.hash.slice(1); if (!/^spl-/.test(id) || !reels.some(r => r.id === id)) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (choix !== "tous" && choix !== compte({ id })){ choix = compte({ id }); dessiner(); dessinerIdees(); }
+  if (!cartes[id]?.e.isConnected) document.querySelector('[data-f="tout"]').click();
+  requestAnimationFrame(() => setTimeout(() => cartes[id]?.e.scrollIntoView({ block: "start" }), 60));
+}
+addEventListener("pageshow", lireMusiques); addEventListener("visibilitychange", () => document.hidden || lireMusiques()); addEventListener("hashchange", allerFiche);
 function creer(id){
   const c = { r: null }, q = {};
   q.img = el("img", { alt: "", loading: "lazy" });
@@ -213,13 +235,13 @@ function creer(id){
   q.eyt = el("textarea", { rows: 2, id: `y-${id}`, maxLength: 100 }); q.edesc = el("textarea", { rows: 10, id: `t-${id}`, maxLength: 2200 });
   q.eyt.setAttribute("aria-label", "Titre YouTube"); q.edesc.setAttribute("aria-label", "Description");
   const noter = () => brouillons[id] = [q.eyt.value, q.edesc.value]; q.eyt.oninput = q.edesc.oninput = noter;
-  q.bv = bouton("Enregistrer la vidéo", b => garder(b, sur(c.r.video), id + ".mp4"), "b go");
+  q.bv = bouton("Enregistrer la vidéo", b => garder(b, sur(c.r.video), id + ".mp4", musiques[id]?.blob), "b go");
   q.bm = bouton("Enregistrer la miniature", b => garder(b, sur(c.r.mini), id + "-miniature.jpg"));
-  q.lireR = el("div", { className: "r" }, bouton("Copier la description", b => copier(b, c.r.description || "")), bouton("Copier le titre", b => copier(b, c.r.titreYoutube || "")),
+  q.lireR = el("div", { className: "r" }, bouton("Copier la description", b => copier(b, texteDe(c.r))), bouton("Copier le titre", b => copier(b, c.r.titreYoutube || "")),
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; })] : [])),
+  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await lireMusiques(); } catch {} b.disabled = false; })] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
@@ -229,7 +251,8 @@ function remplir(c){
   if (q.img.dataset.u !== sur(r.mini)){ const u = q.img.dataset.u = sur(r.mini); if (window.fichier) prendre(u, () => {}).then(b => q.img.src = URL.createObjectURL(b), () => {}); else q.img.src = u; }
   q.play.setAttribute("aria-label", "Regarder " + r.titre); q.play.disabled = !sur(r.video);
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
-  q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = r.description || "";
+  q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
+  if (q.bs){ const m = musiques[r.id]; q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + m.nom + " »" : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m; }
   if (b){ if (q.eyt.value !== b[0]) q.eyt.value = b[0]; if (q.edesc.value !== b[1]) q.edesc.value = b[1]; }
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
@@ -306,7 +329,7 @@ hot?.ready ? hot.ready(reprendre) : reprendre(hot?.data);
   col = db.collection("reels"); colI = db.collection("idees");
   const lent = setTimeout(() => dire("Ça met du temps à arriver…"), 10000);
   const docs = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-  col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); reprendrePlace(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
+  col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); if (/^#spl-/.test(location.hash)) replacer = false; reprendrePlace(); allerFiche(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
   colI.onSnapshot(s => dessinerIdees(docs(s).sort((a, b) => (a.rang || 0) - (b.rang || 0))), () => {});
 })();
 }
