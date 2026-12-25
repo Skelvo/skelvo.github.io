@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fdf9f4,#010e16);--card:light-dark(#ffffff,#06202e);--ink:light-dark(#053657,#fdefdf);--soft:light-dark(#4b6b80,#9dbccb);--line:light-dark(#cfdbe2,#1d4256);--in:light-dark(#f4f7f8,#02151f);--btn:light-dark(#053657,#fdefdf);--btnt:light-dark(#fdf9f4,#053657)}
+:root{color-scheme:light dark;--bg:light-dark(#fdf9f4,#010e16);--card:light-dark(#ffffff,#06202e);--ink:light-dark(#053657,#fdefdf);--soft:light-dark(#4b6b80,#9dbccb);--line:light-dark(#cfdbe2,#1d4256);--in:light-dark(#f4f7f8,#02151f);--btn:light-dark(#053657,#fdefdf);--btnt:light-dark(#fdf9f4,#053657);--ok:light-dark(#147a43,#4fd08a);--okt:light-dark(#ffffff,#04210f);--okf:light-dark(#e6f6ec,#08291a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -44,12 +44,13 @@ h1{font-size:34px}
 .ag summary::-webkit-details-marker{display:none}.ag summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px)}.ag[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
 .ag h3{font-size:14px;color:var(--soft);font-weight:700;padding:12px 0 2px;border-top:1.5px solid var(--line)}
 .ag button{display:grid;grid-template-columns:44px 28px 1fr;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;padding:4px 0;text-align:left}
-.ag button b{font-weight:800}.ag div:last-child{padding-bottom:12px}
+.ag button b{font-weight:800}.ag button.ok{color:var(--ok);font-weight:700}.ag div:last-child{padding-bottom:12px}
 .f button,.b{border:1.5px solid var(--line);background:var(--card);min-height:44px;padding:8px 16px;font-weight:600;font-size:15px;border-radius:22px}
 .f button[aria-pressed=true],.b.go{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
 #msg{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:16px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:18px;align-items:start}
 article{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:16px}
+article.ok{background:var(--okf);border-color:var(--ok)}article.ok .quand{background:var(--ok);color:var(--okt)}
 .t{display:grid;grid-template-columns:112px 1fr;gap:16px}
 .p{position:relative;padding:0;border:0;border-radius:12px;background:#010e16;aspect-ratio:9/16;overflow:hidden;align-self:start}
 .p img{width:100%;height:100%;object-fit:cover;display:block}
@@ -61,8 +62,8 @@ article{background:var(--card);border:1.5px solid var(--line);border-radius:20px
 .k div{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
 .k label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
 .k input[type=checkbox]{appearance:none;width:28px;height:28px;border:2px solid var(--soft);border-radius:9px;background:var(--in);margin:0;flex:none;display:grid;place-items:center;cursor:pointer}
-.k input[type=checkbox]:checked{background:var(--btn);border-color:var(--btn)}
-.k input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--btnt);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.k input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
+.k input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--okt);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
 .k input[type=date]{border:0;background:none;min-height:40px;padding:4px 0;color:var(--soft)}
 .x{display:grid;gap:4px}
 .x h3{font-size:14px;font-weight:600;color:var(--soft)}
@@ -83,7 +84,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="2e75c8a54ef6"</script>
+<script>window.QDP_APPLI="ac4666c1d19a"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -262,8 +263,9 @@ function remplir(c){
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
   q.play.lastChild.textContent = r.aVenir ? "Bientôt" : "Regarder";
   const nom = style(r)[0], h = heureDe(r), fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
-  q.quand.hidden = !plan[r.id] && (!fini.length || fini.length === RES.length);
-  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: h + " h" })] : []));
+  const ok = !fini.length, jours = RES.map(([k]) => poste(r)[k]).filter(Boolean).sort(); c.e.classList.toggle("ok", ok);   // vert : postée sur les trois réseaux
+  q.quand.hidden = !plan[r.id] && fini.length === RES.length;
+  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: h + " h" })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
 }
 let plan = {};
@@ -288,12 +290,13 @@ function dessinerComptes(){
 $("comptes").onclick = e => { const b = e.target.closest("button"); if (!b) return; choix = b.dataset.c; try { localStorage.setItem("qdp-compte", choix); } catch {} dessiner(); dessinerIdees(); };
 // Le programme des 7 jours : quoi, quand, sur quel compte. Toucher une ligne mène à la vidéo.
 function dessinerAgenda(liste){
-  const fin = plus(auj(), 6), prevus = liste.filter(r => plan[r.id] && plan[r.id] <= fin).sort((a, b) => plan[a.id] === plan[b.id] ? heureDe(a) - heureDe(b) : plan[a.id] < plan[b.id] ? -1 : 1), jours = [];
+  const t = auj(), fin = plus(t, 6), jour = r => plan[r.id] || (!r.ancienne && RES.some(([k]) => poste(r)[k] === t) ? t : ''), prevus = liste.filter(r => jour(r) && jour(r) <= fin).sort((a, b) => jour(a) === jour(b) ? heureDe(a) - heureDe(b) : jour(a) < jour(b) ? -1 : 1), jours = [];
   for (const r of prevus){
-    if (jours.at(-1)?.j !== plan[r.id]) jours.push({ j: plan[r.id], e: el("div", {}, el("h3", { textContent: jourDit(plan[r.id]) })) });
-    const b = el("button", { type: "button" }, el("b", { textContent: heureDe(r) + " h" }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : "") }));
-    b.setAttribute("aria-label", `${heureDe(r)} h, ${COMPTES[compte(r)][0]}, ${r.titre}`);
-    b.onclick = () => { if (filtre !== "reste") document.querySelector('[data-f="reste"]').click(); cartes[r.id]?.e.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); };
+    const j = jour(r), n = nFait(r), ok = n === RES.length, etat = ok ? " ✓" : n ? ` (reste ${RES.filter(([k]) => !poste(r)[k]).map(x => x[1]).join(" et ")})` : "";
+    if (jours.at(-1)?.j !== j) jours.push({ j, e: el("div", {}, el("h3", { textContent: jourDit(j) })) });
+    const b = el("button", { type: "button" }, el("b", { textContent: heureDe(r) + " h" }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : etat) })); if (ok) b.className = "ok";
+    b.setAttribute("aria-label", `${heureDe(r)} h, ${COMPTES[compte(r)][0]}, ${r.titre}${ok ? ", postée" : n ? etat : ""}`);
+    b.onclick = () => { const f = ok ? "fait" : "reste"; if (filtre !== f) document.querySelector(`[data-f="${f}"]`).click(); cartes[r.id]?.e.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); };
     jours.at(-1).e.append(b);
   }
   $("agenda").hidden = !jours.length || filtre !== "reste"; $("jours").replaceChildren(...jours.map(x => x.e));
