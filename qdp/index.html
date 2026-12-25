@@ -83,7 +83,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="e8ea773628a6"</script>
+<script>window.QDP_APPLI="e364167661bc"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -195,7 +195,7 @@ async function lire(r){
 $("fermer").onclick = fermer;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lecteur").hidden) fermer(); });
 
-const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles" };   // vidéos prêtes pour l'atelier son
+const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut" };   // vidéos prêtes pour l'atelier son
 function creer(id){
   const c = { r: null }, q = {};
   q.img = el("img", { alt: "", loading: "lazy" });
