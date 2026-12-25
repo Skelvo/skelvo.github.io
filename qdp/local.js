@@ -29,7 +29,9 @@ async function envoyer(){
   } catch {} finally { envoi = false; }
 }
 const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(envoyer, 1500); };
-const ouvrirOctets = b => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, cle, b.slice(12));
+const ouvrirOctets = (b, k = cle) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
+// Deuxième compte (Splitlings) : textes dans comptes.json, fichiers dans f/, chiffrés avec une autre clé que Supabase ne donne qu'au bon jeton
+let cle2, noms2 = {}, base2 = {};
 async function telecharger(u, suivi = () => {}){
   const r = await fetch(u); if (!r.ok) throw Error(r.status);
   const l = r.body.getReader(), m = []; let n = 0;
@@ -38,10 +40,10 @@ async function telecharger(u, suivi = () => {}){
 }
 window.fichier = async (u, suivi) => {
   const f = u.replace(/^.*\/|\.\w+$/g, "") + ".bin";
-  return new Blob([await ouvrirOctets(await telecharger("f/" + f, suivi))], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
+  return new Blob([await ouvrirOctets(await telecharger("f/" + f, suivi), Object.values(noms2).includes(f) ? cle2 : cle)], { type: u.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
 };
 // Le chemin donné à la page porte l'empreinte du fichier : une vidéo remplacée n'est jamais confondue avec l'ancienne
-const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) if (noms[v[c]]) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, noms[v[c]].replace(".bin", "")); return n; };
+const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) { const f = noms[v[c]] || noms2[v[c]]; if (f) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, f.replace(".bin", "")); } return n; };
 // modifs : { "reels/id": champs changés } ou null si retiré
 const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = adresses({ ...base[k], ...modifs[k] }); return t; };
 const poser = (k, v) => { const avant = modifs[k]; modifs[k] = v; try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
@@ -58,15 +60,30 @@ async function save({ filename, data }){
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-const version = () => fetch("donnees.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(r.status); return r.text(); });
+const prendreTexte = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(r.status); return r.text(); });
+const version = async () => { const [a, b] = await Promise.all([prendreTexte("donnees.json"), prendreTexte("comptes.json").catch(() => "null")]); return JSON.stringify({ ...JSON.parse(a), comptes: JSON.parse(b) }); };
 let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réécrit à chaque construction : change donc à chaque mise à jour
-async function ouvrirDonnees(p){ const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; base = d.base; }
+async function ouvrirDonnees(p){ const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; await ouvrirComptes(p.comptes); base = { ...d.base, ...base2 }; }
+async function ouvrirComptes(c){
+  if (!c) return;   // pas de réseau : on garde ce qu'on a
+  for (const essai of [0, 1]) try {
+    if (!cle2){
+      let t = !essai && lire("qdp-cle2");
+      if (!t){
+        const r = await fetch(RANGER.replace("qdp_ranger", "qdp_cle_compte"), { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, p_compte: "splitlings" }), signal: AbortSignal.timeout(8000) });
+        t = r.ok && await r.json(); if (!t) return;
+      }
+      cle2 = await crypto.subtle.importKey("raw", oct(t), "AES-GCM", false, ["decrypt"]); try { ecrire("qdp-cle2", t); } catch {}
+    }
+    const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(c.donnees), cle2))); noms2 = d.noms; base2 = d.base; return;
+  } catch { cle2 = null; }
+}
 async function essayer(brute){
   const p = await paquet;
   cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt", "encrypt"]);
-  await ouvrirDonnees(p);
   const h = await crypto.subtle.digest("SHA-256", new Uint8Array([...brute, ...new TextEncoder().encode("qdp-ecriture")]));
   jeton = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
+  await ouvrirDonnees(p);
 }
 async function depuisCode(code){
   const p = await paquet, k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
@@ -110,7 +127,7 @@ async function verifier(retour){
   if (document.hidden || cherche || !texte || !cle || document.body.classList.contains("ferme")) return; cherche = true;
   try {
     const t = await version(), p = JSON.parse(t);
-    if (t !== texte && !tape()){ const deja = base; await ouvrirDonnees(p); texte = t; if (JSON.stringify(deja) !== JSON.stringify(base)) rafraichir(deja); }
+    if ((t !== texte || p.comptes && !cle2) && !tape()){ const deja = base; await ouvrirDonnees(p); texte = t; if (JSON.stringify(deja) !== JSON.stringify(base)) rafraichir(deja); }
     if (p.appli && p.appli !== window.QDP_APPLI){
       if (retour && !occupe() && sessionStorage.getItem("qdp-essai") !== p.appli){ sessionStorage.setItem("qdp-essai", p.appli); relancer(); }
       else if (vue !== p.appli){ vue = p.appli; annoncer(); }

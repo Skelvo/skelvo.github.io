@@ -33,6 +33,18 @@ h1{font-size:34px}
 .n{display:flex;flex-wrap:wrap;gap:10px 22px}.n b{display:block;font-size:26px;font-weight:800;line-height:1.1}.n span{font-size:14px;color:var(--soft)}
 .f{display:flex;gap:8px;padding-block:20px 16px;overflow-x:auto;scrollbar-width:none}
 .f button{flex:none}
+.cpt{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:20px;padding:4px;border:1.5px solid var(--line);border-radius:18px;background:var(--card)}
+.cpt button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 4px;border:0;border-radius:14px;background:none;font-weight:700;font-size:15px}
+.cpt button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+.cpt img,.qui img,.ag img{width:28px;height:28px;border-radius:50%;flex:none;display:block}
+@media(max-width:420px){.cpt button{font-size:14px;gap:6px}.cpt img{width:22px;height:22px}}
+.qui{display:flex;align-items:center;gap:10px;font-weight:700}
+.ag{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:0 16px;margin-bottom:18px}
+.ag summary{cursor:pointer;font-weight:800;font-size:18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+.ag summary::-webkit-details-marker{display:none}.ag summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px)}.ag[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.ag h3{font-size:14px;color:var(--soft);font-weight:700;padding:12px 0 2px;border-top:1.5px solid var(--line)}
+.ag button{display:grid;grid-template-columns:44px 28px 1fr;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;padding:4px 0;text-align:left}
+.ag button b{font-weight:800}.ag div:last-child{padding-bottom:12px}
 .f button,.b{border:1.5px solid var(--line);background:var(--card);min-height:44px;padding:8px 16px;font-weight:600;font-size:15px;border-radius:22px}
 .f button[aria-pressed=true],.b.go{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
 #msg{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:16px}
@@ -71,12 +83,13 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="f6262a5ac09d"</script>
+<script>window.QDP_APPLI="584d1427077a"</script>
 <script src="local.js"></script>
 </head>
 <body>
 <header><div class="ban" role="img" aria-label="QDP Daily"></div><div class="w"><h1>Mes Réels</h1><div class="n" id="nb"></div></div></header>
 <main class="w">
+  <div class="cpt" id="comptes" role="group" aria-label="Compte"></div>
   <div class="f" id="filtres">
     <button data-f="reste" aria-pressed="true">À poster</button>
     <button data-f="tout" aria-pressed="false">Tout</button>
@@ -84,9 +97,10 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
     <button data-f="vieux" aria-pressed="false">Anciennes versions</button>
   </div>
   <div id="msg" role="status">Chargement…</div>
+  <details class="ag" id="agenda" open hidden><summary>Programme des 7 jours</summary><div id="jours"></div></details>
   <div id="list"></div>
   <section class="ideas">
-    <h2>Prochaines histoires</h2>
+    <h2 id="tidees">Prochaines histoires</h2>
     <ul id="idees"></ul>
     <form class="add" id="ajout"><input id="idee" maxlength="200" placeholder="Note une idée" aria-label="Nouvelle idée"><button class="b go">Ajouter</button></form>
   </section>
@@ -106,15 +120,19 @@ const dire = m => { $("msg").textContent = m; $("msg").hidden = !m; };
 const poste = r => r.poste || {};
 // Le programme : une histoire vraie et une 3D par jour, dans l'ordre des numéros. Il se recalcule tout seul :
 // un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo, La ville) garde sa date.
-const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15] }, FIN = 21;
-const genre = r => r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
+const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19] }, FIN = 21;
+// Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, les autres sur QDP Daily
+const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : "qdp";
+let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
+const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.heure || GENRES[genre(r)][1], logo = c => el("img", { src: COMPTES[c][1], alt: "" });
+const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
-  const special = g => new Set(vrais.filter(r => r.date && (genre(r) === "vrai" || genre(r) === g)).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
-  for (const g of ["vrai", "trois"]){
+  const special = g => new Set(vrais.filter(r => r.date && (genre(r) === g || g !== "split" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
+  for (const g of ["vrai", "trois", "split"]){
     const pris = special(g), libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
     const serie = vrais.filter(r => genre(r) === g && !r.date).sort((a, b) => (a.numero || 0) - (b.numero || 0));
     let j = serie.some(r => dates(r).includes(t)) || new Date().getHours() >= FIN ? plus(t, 1) : t;
@@ -181,7 +199,7 @@ function creer(id){
   const c = { r: null }, q = {};
   q.img = el("img", { alt: "", loading: "lazy" });
   q.play = el("button", { className: "p", type: "button" }, q.img, el("span", { textContent: "Regarder" })); q.play.onclick = () => lire(c.r);
-  q.quand = el("div", { className: "quand" }); q.titre = el("h2"); q.info = el("small"); q.k = el("div", { className: "k" });
+  q.qui = el("div", { className: "qui" }); { const k = compte({ id }); q.qui.append(logo(k), COMPTES[k][0]); } q.quand = el("div", { className: "quand" }); q.titre = el("h2"); q.info = el("small"); q.k = el("div", { className: "k" });
   q.cases = RES.map(([k, nom]) => {
     const i = el("input", { type: "checkbox", id: `c-${id}-${k}` }), d = el("input", { type: "date", id: `d-${id}-${k}` });
     d.setAttribute("aria-label", "Date de publication " + nom);
@@ -200,7 +218,7 @@ function creer(id){
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
   q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
-  c.e = el("article", {}, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.dl = el("div", { className: "r" }, q.bv, q.bm),
+  c.e = el("article", {}, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.dl = el("div", { className: "r" }, q.bv, q.bm),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR);
   return c;
 }
@@ -215,31 +233,51 @@ function remplir(c){
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
   q.play.lastChild.textContent = r.aVenir ? "Bientôt" : "Regarder";
-  const [nom, h] = GENRES[genre(r)], fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
+  const nom = GENRES[genre(r)][0], h = heureDe(r), fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
   q.quand.hidden = !plan[r.id] && (!fini.length || fini.length === RES.length);
   q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: h + " h" })] : []));
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
 }
 let plan = {};
 function dessiner(){
-  const vrais = reels.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels);
-  document.querySelector('[data-f="vieux"]').hidden = !reels.some(r => r.ancienne);
+  const miens = reels.filter(duCompte), vrais = miens.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels); dessinerComptes(); dessinerAgenda(miens);
+  document.querySelector('[data-f="vieux"]').hidden = !miens.some(r => r.ancienne);
   $("nb").replaceChildren(...[[vrais.length, "vidéos"], ...RES.map(([k, nom]) => [vrais.filter(r => poste(r)[k]).length, nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
-  const vus = reels.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait")));
+  const vus = miens.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait")));
   const ordre = [], carte = r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); ordre.push(c.e); };
   if (filtre === "reste"){
-    const cle = r => plan[r.id] ? plan[r.id] + String(GENRES[genre(r)][1]).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
+    const cle = r => plan[r.id] ? plan[r.id] + String(heureDe(r)).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
     vus.sort((a, b) => cle(a) < cle(b) ? -1 : 1).forEach(carte);
   } else vus.sort((a, b) => (b.numero || 0) - (a.numero || 0)).forEach(carte);
   const L = $("list"); if (!ordre.length) return L.replaceChildren(el("p", { textContent: reels.length ? "Rien ici pour l'instant." : "" }));
   if (ordre.length !== L.children.length || ordre.some((e, i) => e !== L.children[i])) L.replaceChildren(...ordre);
 }
+function dessinerComptes(){
+  const c = $("comptes");
+  if (!c.children.length) for (const k of ["tous", ...Object.keys(COMPTES)]){ const b = el("button", { type: "button" }, ...(k === "tous" ? ["Tous"] : [logo(k), COMPTES[k][0]])); b.dataset.c = k; c.append(b); }
+  for (const b of c.children) b.setAttribute("aria-pressed", b.dataset.c === choix);
+}
+$("comptes").onclick = e => { const b = e.target.closest("button"); if (!b) return; choix = b.dataset.c; try { localStorage.setItem("qdp-compte", choix); } catch {} dessiner(); dessinerIdees(); };
+// Le programme des 7 jours : quoi, quand, sur quel compte. Toucher une ligne mène à la vidéo.
+function dessinerAgenda(liste){
+  const fin = plus(auj(), 6), prevus = liste.filter(r => plan[r.id] && plan[r.id] <= fin).sort((a, b) => plan[a.id] === plan[b.id] ? heureDe(a) - heureDe(b) : plan[a.id] < plan[b.id] ? -1 : 1), jours = [];
+  for (const r of prevus){
+    if (jours.at(-1)?.j !== plan[r.id]) jours.push({ j: plan[r.id], e: el("div", {}, el("h3", { textContent: jourDit(plan[r.id]) })) });
+    const b = el("button", { type: "button" }, el("b", { textContent: heureDe(r) + " h" }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : "") }));
+    b.setAttribute("aria-label", `${heureDe(r)} h, ${COMPTES[compte(r)][0]}, ${r.titre}`);
+    b.onclick = () => { if (filtre !== "reste") document.querySelector('[data-f="reste"]').click(); cartes[r.id]?.e.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); };
+    jours.at(-1).e.append(b);
+  }
+  $("agenda").hidden = !jours.length || filtre !== "reste"; $("jours").replaceChildren(...jours.map(x => x.e));
+}
 $("filtres").onclick = e => { const b = e.target.closest("button"); if (!b) return; filtre = b.dataset.f; for (const x of $("filtres").children) x.setAttribute("aria-pressed", x === b); dessiner(); };
 // Le jour change pendant que l'appli est ouverte : le programme suit
 let heure = new Date().getHours(); const suivre = () => { const h = new Date().getHours(); if (h !== heure && !document.hidden){ heure = h; dessiner(); } }; setInterval(suivre, 60000); addEventListener("visibilitychange", suivre);
 
-function dessinerIdees(liste){
-  $("idees").replaceChildren(...liste.map(i => el("li", {}, el("span", {}, el("b", { textContent: i.titre || "" }), i.detail || ""), bouton("Retirer", async b => {
+let lesIdees = [];
+function dessinerIdees(liste = lesIdees){
+  lesIdees = liste; $("tidees").textContent = choix === "qdp" ? "Prochaines histoires" : "Prochaines idées";
+  $("idees").replaceChildren(...liste.filter(i => choix === "tous" || (i.compte || "qdp") === choix).map(i => el("li", {}, el("span", {}, el("b", { textContent: i.titre || "" }), i.detail || ""), bouton("Retirer", async b => {
     if (b.dataset.sur !== "1"){ b.dataset.sur = "1"; b.textContent = "Sûr ?"; setTimeout(() => { b.dataset.sur = ""; b.textContent = "Retirer"; }, 3000); return; }
     try { await colI.doc(i.id).delete(); } catch { dire("Pas retiré, réessaie."); }
   }))));
@@ -247,7 +285,7 @@ function dessinerIdees(liste){
 $("ajout").onsubmit = async e => {
   e.preventDefault(); const t = $("idee").value.trim(); if (!t) return;
   if (!colI) return dire("Entre d'abord ton code.");
-  try { await colI.add({ titre: t, detail: "", rang: Date.now() }); $("idee").value = ""; } catch { dire("Idée pas enregistrée, réessaie."); }
+  try { await colI.add({ titre: t, detail: "", rang: Date.now(), compte: choix === "tous" ? "qdp" : choix }); $("idee").value = ""; } catch { dire("Idée pas enregistrée, réessaie."); }
 };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ brouillons, filtre, idee: $("idee").value }));
