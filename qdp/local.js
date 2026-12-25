@@ -28,7 +28,21 @@ async function envoyer(){
     if (r.ok && await r.json() === true) ecrire("qdp-envoye", t);
   } catch {} finally { envoi = false; }
 }
-const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(envoyer, 1500); };
+// Les coches de Splitlings partent aussi à part, fermées avec la clé de Splitlings : Claude sait ce qui est posté sans avoir le code d'Axoo
+let envoi2 = false;
+async function envoyerSplit(){
+  if (!jeton || !cle2 || envoi2) return;
+  const t = JSON.stringify(Object.fromEntries(Object.entries(modifs).filter(([k]) => k.startsWith("reels/spl-")))); if (lire("qdp-envoye2") === t) return;
+  envoi2 = true;
+  try {
+    let a = lire("qdp-appareil"); if (!a) return;
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cle2, new TextEncoder().encode(t))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
+    const r = await fetch(RANGER, { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, p_appareil: "5b11" + a.slice(4), p_contenu: enBase64(b) }) });
+    if (r.ok && await r.json() === true) ecrire("qdp-envoye2", t);
+  } catch {} finally { envoi2 = false; }
+}
+const toutEnvoyer = async () => { await envoyer(); await envoyerSplit(); };
+const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(toutEnvoyer, 1500); };
 const ouvrirOctets = (b, k = cle) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
 // Deuxième compte (Splitlings) : textes dans comptes.json, fichiers dans f/, chiffrés avec une autre clé que Supabase ne donne qu'au bon jeton
 let cle2, noms2 = {}, base2 = {};
@@ -76,7 +90,7 @@ async function ouvrirComptes(c){
         const r = await fetch(RANGER.replace("qdp_ranger", "qdp_cle_compte"), { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, p_compte: "splitlings" }), signal: AbortSignal.timeout(8000) });
         t = r.ok && await r.json(); if (!t) return;
       }
-      cle2 = await crypto.subtle.importKey("raw", oct(t), "AES-GCM", false, ["decrypt"]); try { ecrire("qdp-cle2", t); } catch {}
+      cle2 = await crypto.subtle.importKey("raw", oct(t), "AES-GCM", false, ["decrypt", "encrypt"]); try { ecrire("qdp-cle2", t); } catch {}
     }
     const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(c.donnees), cle2))); noms2 = d.noms; base2 = d.base; return;
   } catch { cle2 = null; }
@@ -126,7 +140,7 @@ let vue, cherche = false, minuteur;
 const tape = () => document.activeElement?.matches("textarea,input:not([type=checkbox])");
 const occupe = () => { const e = ecrit(); return tape() || !document.getElementById("lecteur").hidden || !!e && (!!e.idee || !!Object.keys(e.brouillons).length) || [...document.querySelectorAll("article .b")].some(b => b.disabled || b.textContent === "Prête, appuie encore"); };
 async function verifier(retour){
-  envoyer();
+  toutEnvoyer();
   if (document.hidden || cherche || !texte || !cle || document.body.classList.contains("ferme")) return; cherche = true;
   try {
     const t = await version(), p = JSON.parse(t);

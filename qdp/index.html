@@ -83,7 +83,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="a0b204eb6214"</script>
+<script>window.QDP_APPLI="2e75c8a54ef6"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -229,7 +229,7 @@ function creer(id){
   q.cases = RES.map(([k, nom]) => {
     const i = el("input", { type: "checkbox", id: `c-${id}-${k}` }), d = el("input", { type: "date", id: `d-${id}-${k}` });
     d.setAttribute("aria-label", "Date de publication " + nom);
-    i.onchange = () => ecrire(id, { poste: { ...poste(c.r), [k]: i.checked ? auj() : "" } });
+    i.onchange = () => ecrire(id, { poste: { ...poste(c.r), [k]: i.checked ? auj() : "" }, quand: { ...c.r?.quand, [k]: i.checked ? new Date().toISOString() : "" } });
     d.onchange = () => d.value && ecrire(id, { poste: { ...poste(c.r), [k]: d.value } });
     q.k.append(el("div", {}, el("label", {}, i, nom), d));
     return [k, i, d];
