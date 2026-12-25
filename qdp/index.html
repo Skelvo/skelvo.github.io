@@ -84,7 +84,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="12e1a480cccd"</script>
+<script>window.QDP_APPLI="343730e8734b"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -199,7 +199,7 @@ async function lire(r){
 $("fermer").onclick = fermer;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lecteur").hidden) fermer(); });
 
-const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut", "spl-15-cadeau": "cadeau", "spl-17-anneau": "anneau", "spl-18-couloir": "couloir", "spl-21-eclipse": "eclipse", "spl-22-espace": "espace", "spl-23-plongee": "plongee" };   // vidéos prêtes pour l'atelier son
+const SON = { "spl-02-evasion": "evasion", "spl-12-cercles": "cercles", "spl-14-saut": "saut", "spl-15-cadeau": "cadeau", "spl-17-anneau": "anneau", "spl-18-couloir": "couloir", "spl-21-eclipse": "eclipse", "spl-22-espace": "espace", "spl-23-plongee": "plongee", "spl-24-volcan": "volcan" };   // vidéos prêtes pour l'atelier son
 // Vidéos finies dans l'atelier son : gardées sur ce téléphone, elles remplacent la vidéo sans musique dans la fiche
 const musiques = {};
 const boite = () => new Promise((ok, non) => { const q = indexedDB.open("atelier-videos", 1); q.onupgradeneeded = () => q.result.createObjectStore("v", { keyPath: "id" }); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); });
@@ -276,7 +276,7 @@ function remplir(c){
   q.play.setAttribute("aria-label", "Regarder " + r.titre); q.play.disabled = !sur(r.video);
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
-  { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: r.bpm + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${c.bpm} BPM). `, el("a", { href: c.lien || "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
+  { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: String(r.bpm).replace(".", ",") + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${String(c.bpm).replace(".", ",")} BPM). `, el("a", { href: c.lien || "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
   if (q.bs){ const m = mixDe(r); q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + joli(m.nom) + " »" + doublon(r) : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m;
     // musique déjà mise, mais la vidéo n'est pas dans cette mémoire : on le dit, pour ne jamais poster la vidéo de base par erreur
     const perdue = !m && r.musiqueMise; q.br.hidden = q.bf.hidden = !perdue; q.bv.textContent = q.bv.dataset.nom = perdue ? "Enregistrer sans ma musique" : "Enregistrer la vidéo"; q.bv.classList.toggle("go", !perdue); q.bf.classList.toggle("go", !!perdue);
