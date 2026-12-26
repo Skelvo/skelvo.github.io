@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fdf9f4,#010e16);--card:light-dark(#ffffff,#06202e);--ink:light-dark(#053657,#fdefdf);--soft:light-dark(#4b6b80,#9dbccb);--line:light-dark(#cfdbe2,#1d4256);--in:light-dark(#f4f7f8,#02151f);--btn:light-dark(#053657,#fdefdf);--btnt:light-dark(#fdf9f4,#053657);--ok:light-dark(#147a43,#4fd08a);--okt:light-dark(#ffffff,#04210f);--okf:light-dark(#e6f6ec,#08291a)}
+:root{color-scheme:light dark;--bg:light-dark(#fdf9f4,#010e16);--card:light-dark(#ffffff,#06202e);--ink:light-dark(#053657,#fdefdf);--soft:light-dark(#4b6b80,#9dbccb);--line:light-dark(#cfdbe2,#1d4256);--in:light-dark(#f4f7f8,#02151f);--btn:light-dark(#053657,#fdefdf);--btnt:light-dark(#fdf9f4,#053657);--ok:light-dark(#147a43,#4fd08a);--okt:light-dark(#ffffff,#04210f);--okf:light-dark(#e6f6ec,#08291a);--non:light-dark(#b3261e,#ff9a8f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -70,6 +70,8 @@ article.ok{background:var(--okf);border-color:var(--ok)}article.plie{gap:12px}ar
 .x p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .x .yt{font-weight:700}.son{margin:0;font-weight:700;overflow-wrap:anywhere}.idee{margin:0;overflow-wrap:anywhere}.idee a{color:inherit;font-weight:700;display:inline-block;padding:8px 0}
 .r{display:flex;flex-wrap:wrap;gap:8px}
+#tenvois{padding:8px 0}.env{display:grid;gap:8px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}.env h3{font-size:14px;color:var(--soft);font-weight:700}.env p{margin:0;overflow-wrap:anywhere}.env b{font-weight:700}.env a{color:inherit;font-weight:700;display:inline-block;padding:6px 0}.env .oui,.ag .oui{color:var(--ok)}.env .non,.ag .non{color:var(--non)}article.plie>.env{display:none}
+#envois button{grid-template-columns:28px 1fr}#envois span span{display:block;font-size:14px}
 .b:disabled{opacity:.6}
 textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--in);padding:10px 14px;border-radius:14px}
 .ideas{border-top:1.5px solid var(--line);margin-top:32px;padding-block:26px 56px}
@@ -84,7 +86,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="a1d2afe98d4f"</script>
+<script>window.QDP_APPLI="5ed81c037631"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -99,6 +101,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
   </div>
   <div id="msg" role="status">Chargement…</div>
   <details class="ag" id="agenda" hidden><summary>Programme des 7 jours</summary><div id="jours"></div></details>
+  <details class="ag" id="envois" hidden><summary><span id="tenvois">Envois automatiques</span></summary><div id="lenvois"></div></details>
   <div id="list"></div>
   <section class="ideas">
     <h2 id="tidees">Prochaines histoires</h2>
@@ -131,18 +134,20 @@ const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.
 const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
+const cale = r => { const e = envois.find(e => e.video === r.id && (e.statut === "valide" || e.statut === "fait" && new Date(e.heure) > new Date())); return e ? iso(new Date(e.heure)) : ""; };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
   const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && g !== "remonte" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
   for (const g of ["vrai", "trois", "split", "remonte", "musique", "bille", "jeu"]){
-    const pris = special(g); if (g in STYLES){ const n = {}; for (const r of vrais) if (r.date && r.style && (n[r.date] = (n[r.date] || 0) + 1) > 2) pris.add(r.date); }   // trois vidéos déjà calées ce jour-là : on n'en rajoute pas
+    const pris = special(g); for (const r of vrais) if (serieDe(r) === g && cale(r)) pris.add(cale(r)); if (g in STYLES){ const n = {}; for (const r of vrais) if (r.date && r.style && (n[r.date] = (n[r.date] || 0) + 1) > 2) pris.add(r.date); }   // trois vidéos déjà calées ce jour-là : on n'en rajoute pas
     const libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
-    const serie = vrais.filter(r => serieDe(r) === g && !r.date).sort((a, b) => (a.style === "detente") - (b.style === "detente") || (a.numero || 0) - (b.numero || 0));
+    const serie = vrais.filter(r => serieDe(r) === g && !r.date && !cale(r)).sort((a, b) => (a.style === "detente") - (b.style === "detente") || (a.numero || 0) - (b.numero || 0));
     let j = serie.some(r => dates(r).includes(t)) || new Date().getHours() >= FIN ? plus(t, 1) : t;
     for (const r of serie) if (!dates(r).length){ plan[r.id] = j = libre(j); j = plus(j, 1); }
   }
   for (const r of vrais) if (r.date && !dates(r).length) plan[r.id] = r.date < t ? t : r.date;
+  for (const r of vrais) if (cale(r) && !dates(r).length) plan[r.id] = cale(r);   // un envoi autorisé garde son jour
   return plan;
 }
 const nFait = r => RES.filter(([k]) => poste(r)[k]).length;
@@ -243,7 +248,7 @@ function creer(id){
   q.cases = RES.map(([k, nom]) => {
     const i = el("input", { type: "checkbox", id: `c-${id}-${k}` }), d = el("input", { type: "date", id: `d-${id}-${k}` });
     d.setAttribute("aria-label", "Date de publication " + nom);
-    i.onchange = () => { if (nFait(c.r) === RES.length) deplies.add(id); ecrire(id, { poste: { ...poste(c.r), [k]: i.checked ? auj() : "" }, quand: { ...c.r?.quand, [k]: i.checked ? new Date().toISOString() : "" } }); };
+    i.onchange = () => { if (i.checked) dejaPostee(id, k); if (nFait(c.r) === RES.length) deplies.add(id); ecrire(id, { poste: { ...poste(c.r), [k]: i.checked ? auj() : "" }, quand: { ...c.r?.quand, [k]: i.checked ? new Date().toISOString() : "" } }); };
     d.onchange = () => d.value && ecrire(id, { poste: { ...poste(c.r), [k]: d.value } });
     q.k.append(el("div", {}, el("label", {}, i, nom), d));
     return [k, i, d];
@@ -256,7 +261,7 @@ function creer(id){
   q.bm = bouton("Enregistrer la miniature", b => garder(b, sur(c.r.mini), id + "-miniature.jpg"));
   q.lireR = el("div", { className: "r" }, bouton("Copier la description", b => copier(b, texteDe(c.r))), bouton("Copier le titre", b => copier(b, c.r.titreYoutube || "")),
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
-  q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
+  q.ecrR = el("div", { className: "r" }, bouton("Valider", async () => { if (await ecrire(id, { titreYoutube: q.eyt.value.trim(), description: q.edesc.value.trim() })) { delete brouillons[id]; remplir(c); renouveler(c.r); } }, "b go"), bouton("Annuler", () => { delete brouillons[id]; remplir(c); }));
   c.q = q;
   q.fr = el("input", { type: "file", accept: "video/*", hidden: true }); q.fr.onchange = async () => {
     const f = q.fr.files[0]; q.fr.value = ""; if (!f) return; q.br.disabled = true; q.br.textContent = "Je la range…";
@@ -265,7 +270,7 @@ function creer(id){
     q.br.disabled = false; q.br.textContent = q.br.dataset.nom;
   };
   q.pli = el("div", { className: "r pli", hidden: true }, bouton("Voir les détails", () => { deplies.has(id) ? deplies.delete(id) : deplies.add(id); remplir(c); }));
-  c.e = el("article", {}, q.fr, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "", musiqueLe: Date.now() }); await lireMusiques(); } catch {} b.disabled = false; }), q.bf = bouton("Récupérer ma version", () => { location.href = "son/?refaire=" + id; }), q.br = bouton("La reprendre dans Photos", () => q.fr.click())] : [])),
+  c.e = el("article", {}, q.fr, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.env = el("div", { className: "env", hidden: true }), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "", musiqueLe: Date.now() }); await lireMusiques(); } catch {} b.disabled = false; }), q.bf = bouton("Récupérer ma version", () => { location.href = "son/?refaire=" + id; }), q.br = bouton("La reprendre dans Photos", () => q.fr.click())] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR, q.pli);
   return c;
 }
@@ -289,11 +294,78 @@ function remplir(c){
   const ok = !fini.length, jours = RES.map(([k]) => poste(r)[k]).filter(Boolean).sort(); c.e.classList.toggle("ok", ok); c.e.classList.toggle("plie", ok && !deplies.has(r.id)); q.pli.hidden = !ok; q.pli.firstChild.textContent = q.pli.firstChild.dataset.nom = deplies.has(r.id) ? "Replier" : "Voir les détails"; q.pli.firstChild.setAttribute("aria-expanded", deplies.has(r.id));   // vert : postée sur les trois réseaux
   q.quand.hidden = !plan[r.id] && fini.length === RES.length;
   q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: heureDit(r) })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
+  remplirEnvois(c);
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
 }
+// Envois automatiques : ce qui est programmé, parti ou raté, et pourquoi. Rien ne part sans qu'Axoo touche « Autoriser ».
+let envois = [], envoisActifs = true, luEnvois = false;
+const envoisDe = id => envois.filter(e => e.video === id), nomRes = k => RES.find(x => x[0] === k)[1];
+const quandDit = h => { const d = new Date(h), m = d.getMinutes(); return jourDit(iso(d)) + " à " + d.getHours() + " h" + (m ? " " + String(m).padStart(2, "0") : ""); };
+function etatEnvoi(e){
+  const h = quandDit(e.heure), H = h[0].toLowerCase() + h.slice(1);
+  if (e.statut === "erreur") return { t: "Pas partie. " + (e.erreur || "Raison inconnue."), c: "non", g: "rate" };
+  if (e.statut === "fait") return new Date(e.heure) > new Date() ? { t: "Envoyée, sortira " + H, c: "oui", g: "prevu" } : { t: "✓ En ligne" + (e.erreur ? ". " + e.erreur : ""), c: "oui", g: "parti" };
+  if (e.statut === "valide") return !envoisActifs ? { t: "Autorisée, mais l'envoi automatique est coupé", c: "non", g: "rate" } : { t: "Programmée " + H + (e.erreur ? ". Un essai a raté, l'outil recommence : " + e.erreur : ""), c: "oui", g: "prevu" };
+  return { t: "Pas autorisée, prévue " + H, c: "", g: "attente" };
+}
+async function lireEnvois(){
+  if (!window.envois || document.hidden) return;
+  try { const s = await window.envois.lire(); if (!s) return; const avant = JSON.stringify([envois, envoisActifs]); envois = s.envois; envoisActifs = s.actif; if (avant !== JSON.stringify([envois, envoisActifs]) || !luEnvois){ luEnvois = true; if (reels.length) dessiner(); } cocherEnvois(); } catch {}
+}
+// Un envoi réussi coche le réseau une seule fois : si Axoo décoche ensuite, on n'y revient pas
+async function cocherEnvois(){
+  if (!col || !reels.length) return;
+  let faits = []; try { faits = JSON.parse(localStorage.getItem("qdp-envois-coches")) || []; } catch {}
+  for (const e of envois) if (e.statut === "fait" && new Date(e.heure) <= new Date() && !faits.includes(e.id)){
+    const r = reels.find(r => r.id === e.video); if (!r) continue;
+    if (!poste(r)[e.reseau] && !await ecrire(r.id, { poste: { ...poste(r), [e.reseau]: iso(new Date(e.heure)) }, quand: { ...r.quand, [e.reseau]: e.heure } })) continue;
+    faits.push(e.id); try { localStorage.setItem("qdp-envois-coches", JSON.stringify(faits)); } catch {}
+  }
+}
+async function reglerEnvois(b, liste, action, r){
+  b.disabled = true; b.textContent = "Un instant…"; let souci = "";
+  for (const e of liste) try { const x = await window.envois.regler(e.id, action, r?.titreYoutube, r?.description); if (x !== "ok") souci = "L'envoi est déjà en cours, il ne peut plus changer."; } catch { souci = "Pas de connexion, rien n'est sûr. Vérifie l'état et réessaie."; }
+  await lireEnvois(); b.disabled = false; b.textContent = b.dataset.nom; dessiner(); dire(souci);
+}
+// Postée à la main : l'envoi automatique prévu sur ce réseau est annulé, pour ne jamais la publier deux fois
+async function dejaPostee(id, k){
+  const e = envoisDe(id).find(e => e.reseau === k && e.statut === "valide"); if (!e) return;
+  let ok = false; try { ok = await window.envois.regler(e.id, "annuler") === "ok"; } catch {}
+  await lireEnvois(); if (!ok) dire(`Attention, l'envoi automatique sur ${nomRes(k)} n'a pas pu être annulé.`);
+}
+// Texte changé après le oui : l'envoi programmé prend le nouveau texte
+async function renouveler(r){
+  const l = envoisDe(r.id).filter(e => e.statut === "valide"); if (!l.length) return; let rate = false;
+  for (const e of l) try { if (await window.envois.regler(e.id, "annuler") !== "ok" || await window.envois.regler(e.id, "autoriser", r.titreYoutube, r.description) !== "ok") rate = true; } catch { rate = true; }
+  await lireEnvois(); if (rate) dire("Texte enregistré ici, mais l'envoi automatique n'a peut-être pas été mis à jour. Vérifie son état.");
+}
+function remplirEnvois({ r, q }){
+  const l = envoisDe(r.id); q.env.hidden = !l.length; if (!l.length) return;
+  const libres = l.filter(e => !poste(r)[e.reseau]), attente = libres.filter(e => e.statut === "attente"), rates = libres.filter(e => e.statut === "erreur"), prevus = l.filter(e => e.statut === "valide");
+  const lignes = l.map(e => { const s = etatEnvoi(e), main = poste(r)[e.reseau] && e.statut !== "fait"; return el("p", {}, el("b", { textContent: nomRes(e.reseau) + " : " }), el("span", { className: main ? "" : s.c, textContent: main ? "postée à la main" : s.t }), ...(e.lien && s.g === "parti" && /^https:\/\/(www\.)?(youtube|instagram)\.com\//.test(e.lien) ? [" ", el("a", { href: e.lien, target: "_blank", rel: "noopener", textContent: "Voir" })] : [])); });
+  const boutons = [];
+  if (attente.length) boutons.push(bouton("Autoriser l'envoi", b => reglerEnvois(b, attente, "autoriser", r), "b go"));
+  if (rates.length) boutons.push(bouton("Réessayer", b => reglerEnvois(b, rates, "autoriser", r), "b go"));
+  if (prevus.length) boutons.push(bouton("Annuler l'envoi", b => reglerEnvois(b, prevus, "annuler")));
+  q.env.replaceChildren(el("h3", { textContent: "Envoi automatique" }), ...lignes, ...(boutons.length ? [el("div", { className: "r" }, ...boutons)] : []));
+}
+function dessinerEnvois(liste){
+  const groupes = [["rate", "Problème"], ["prevu", "Programmées"], ["attente", "À autoriser"], ["parti", "Parties"]], par = {};
+  for (const r of liste){ const l = envoisDe(r.id).filter(e => !poste(r)[e.reseau] || e.statut === "fait"); if (!l.length) continue;
+    const etats = l.map(e => ({ e, ...etatEnvoi(e) })), g = groupes.map(x => x[0]).find(g => etats.some(s => s.g === g));
+    (par[g] ??= []).push({ r, etats, h: l[0].heure }); }
+  const n = g => par[g]?.length || 0; $("envois").hidden = !envois.length || filtre !== "reste";
+  $("tenvois").textContent = "Envois automatiques" + (n("rate") ? " : " + n("rate") + (n("rate") > 1 ? " problèmes" : " problème") : n("prevu") ? " : " + n("prevu") + (n("prevu") > 1 ? " programmés" : " programmé") : ""); $("tenvois").className = n("rate") ? "non" : "";
+  $("lenvois").replaceChildren(...groupes.filter(([g]) => n(g)).map(([g, nom]) => el("div", {}, el("h3", { textContent: `${nom} (${n(g)})` }), ...(g === "parti" ? par[g].sort((a, b) => a.h < b.h ? 1 : -1).slice(0, 15) : par[g].sort((a, b) => a.h < b.h ? -1 : 1)).map(({ r, etats }) => {
+    const memes = etats.every(s => s.t === etats[0].t), b = el("button", { type: "button" }, logo(compte(r)), el("span", {}, r.titre, ...(memes ? [el("span", { className: etats[0].c, textContent: etats.map(s => nomRes(s.e.reseau)).join(" et ") + " : " + etats[0].t })] : etats.map(s => el("span", { className: s.c, textContent: nomRes(s.e.reseau) + " : " + s.t })))));
+    b.onclick = () => { const f = nFait(r) === RES.length ? "fait" : "reste"; if (filtre !== f) document.querySelector(`[data-f="${f}"]`).click(); cartes[r.id]?.e.scrollIntoView({ block: "start" }); };
+    return b;
+  }))));
+}
+setInterval(lireEnvois, 60000); addEventListener("visibilitychange", lireEnvois); addEventListener("pageshow", lireEnvois);
 let plan = {};
 function dessiner(){
-  const miens = reels.filter(duCompte), vrais = miens.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels); dessinerComptes(); dessinerAgenda(miens);
+  const miens = reels.filter(duCompte), vrais = miens.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels); dessinerComptes(); dessinerAgenda(miens); dessinerEnvois(miens);
   document.querySelector('[data-f="vieux"]').hidden = !miens.some(r => r.ancienne);
   $("nb").replaceChildren(...[[vrais.length, "vidéos"], ...RES.map(([k, nom]) => [vrais.filter(r => poste(r)[k]).length, nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
   const vus = miens.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait")));

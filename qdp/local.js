@@ -70,6 +70,9 @@ async function retrouver(){
     if (range(m) !== range(modifs)){ ecrire("qdp-modifs", m); modifs = m; abonnes.forEach(f => f()); }
   } catch {} finally { lecture = false; }
 }
+// Envois automatiques (table qdp_publications) : l'appli lit leur état et transmet le oui ou le non d'Axoo, avec le même jeton
+const demander = async (nom, corps) => { const r = await fetch(RANGER.replace("qdp_ranger", nom), { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, ...corps }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); };
+window.envois = { lire: async () => { await ouvert; return demander("qdp_suivi"); }, regler: (id, action, titre, texte) => demander("qdp_suivi_regler", { p_id: id, p_action: action, p_titre: titre, p_texte: texte }) };
 const synchroniser = async () => { await retrouver(); await toutEnvoyer(); };
 const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(toutEnvoyer, 1500); };
 const ouvrirOctets = (b, k = cle) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
