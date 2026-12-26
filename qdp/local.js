@@ -76,6 +76,10 @@ window.envois = { lire: async () => { await ouvert; return demander("qdp_suivi")
   // Splitlings : la musique d'Axoo, copiée par l'atelier son dans son espace fermé, est ouverte ici puis remise à l'outil d'envoi
   sons: async () => { await ouvert; nuage ??= await (await import("./nuage.js")).connexion(oct(lire("qdp-cle"))); return nuage.listerMix(); },
   ouvrirSon: async f => new Blob([await nuage.prendre(f)], { type: "audio/mp4" }),
+  // Sa version, refaite ici : l'image de l'atelier (déjà en ligne) et son mélange
+  assembler: async (image, f, suivi) => { const n = noms2["videos/spl-son-" + image + ".mp4"]; if (!n) throw Error("image absente");
+    const [film, son, { poser }] = await Promise.all([window.fichier("videos/" + n.replace(".bin", ".mp4"), suivi), nuage.prendre(f), import("./ma-version.js")]);
+    return new Blob([await poser(new Uint8Array(await film.arrayBuffer()), son)], { type: "video/mp4" }); },
   preparer: async corps => { const r = await fetch(MONTER, { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ jeton, ...corps }), signal: AbortSignal.timeout(60000) }); if (!r.ok) throw Error(await r.text()); return r.json(); },
   deposer: async (lien, blob) => { const r = await fetch(lien, { method: "PUT", headers: { "Content-Type": blob.type }, body: blob, signal: AbortSignal.timeout(600000) }); if (!r.ok) throw Error("dépôt " + r.status); } };
 let nuage; const MONTER = RANGER.replace(/rest.*/, "functions/v1/qdp-monter");

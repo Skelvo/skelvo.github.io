@@ -86,7 +86,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="58ea18e1af30"</script>
+<script>window.QDP_APPLI="563589abddc3"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -173,7 +173,7 @@ const prendre = window.fichier || charger, prets = {};
 async function garder(b, url, nom, pret){
   b.disabled = true;
   try {
-    const blob = pret || (prets[url] ??= await prendre(url, n => b.textContent = (n/1e6).toFixed(0) + " Mo…"));
+    const blob = await pret?.(n => b.textContent = (n/1e6).toFixed(0) + " Mo…") || (prets[url] ??= await prendre(url, n => b.textContent = (n/1e6).toFixed(0) + " Mo…"));
     b.textContent = "Confirme…";
     await dl.save({ filename: nom, data: blob }); b.textContent = "Enregistré"; delete prets[url];
   } catch (e) { if (e && e.code === "encore"){ b.textContent = "Prête, appuie encore"; b.disabled = false; return; } b.textContent = e && e.code === "declined" ? "Annulé" : "Ça n'a pas marché"; }
@@ -185,19 +185,21 @@ const bouton = (nom, clic, cl = "b") => { const b = el("button", { className: cl
 let ouvre = 0, lien = "";
 function fermer(){ ouvre++; const v = $("ecran").firstChild; if (v?.pause) v.pause(); $("ecran").replaceChildren(); if (lien) URL.revokeObjectURL(lien); lien = ""; $("lecteur").hidden = true; $("plein").hidden = true; }
 async function lire(r){
-  fermer(); const moi = ++ouvre, u = sur(r.video), f = $("fermer"); $("lecteur").hidden = false; f.focus();
+  fermer(); const moi = ++ouvre, u = sur(r.video), f = $("fermer"); f.textContent = "Fermer"; $("lecteur").hidden = false; f.focus();
   const montrer = src => {
     const v = el("video", { id: "film", controls: true, playsInline: true, preload: "auto" }); v.setAttribute("playsinline", "");
     $("ecran").replaceChildren(v); v.src = src; v.play().catch(() => {});
     if (v.webkitEnterFullscreen){ $("plein").hidden = false; $("plein").onclick = () => { try { v.webkitEnterFullscreen(); } catch {} }; }
     return v;
   };
-  const complet = async () => {
+  const complet = async () => { let note = "";
     try {
-      const b = mixDe(r)?.blob || (prets[u] ??= await prendre(u, n => { if (moi === ouvre) f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo"; }));
+      const suivi = n => { if (moi === ouvre) f.textContent = "Chargement, " + (n/1e6).toFixed(0) + " Mo"; };
+      let b; try { b = await maVersion(r, suivi); } catch (e) { console.warn(e); note = e.ailleurs ? "ta musique n'est pas encore arrivée ici" : "ta musique ne se charge pas"; }
+      b ||= prets[u] ??= await prendre(u, suivi);
       if (moi === ouvre) montrer(lien = URL.createObjectURL(b));
     } catch { if (moi === ouvre){ fermer(); dire("La vidéo ne se charge pas. Vérifie ta connexion."); } }
-    f.textContent = "Fermer";
+    f.textContent = "Fermer" + (note ? " (version de base : " + note + ")" : "");
   };
   if (window.fichier) await complet(); else montrer(u).onerror = complet;
 }
@@ -230,7 +232,19 @@ const doublon = r => { const n = chanson(r.musiqueMise), l = n ? reels.filter(x 
 const heureTot = r => nFait(r) ? "0" : (plan[r.id] || "9") + r.id;
 const deplies = new Set();   // vidéos postées : repliées, sauf celles qu'on ouvre
 const mixDe = r => { const m = musiques[r.id]; return m && !(r.musiqueLe > m.le) ? m : null; }, joli = t => { try { return decodeURIComponent(t); } catch { return t; } };
-const texteDe = r => [r.description, mixDe(r)?.credit].filter(Boolean).join("\n\n");
+// Sa musique, faite ici ou à un autre endroit : dans ce cas son mélange est en ligne, et la vidéo est refaite à la demande (même image, son recopié tel quel)
+const enLigne = r => { if (!SON[r.id] || !sons || mixDe(r)) return null; const v = voulue(r); return v.type === "son" ? v : null; };
+const mienne = r => mixDe(r) || enLigne(r);
+let derniere = {};   // une seule gardée en mémoire : 30 Mo chacune
+async function maVersion(r, suivi = () => {}){
+  if (mixDe(r)) return mixDe(r).blob; if (!SON[r.id] || !window.envois?.assembler) return null;
+  if (!sons) try { sons = await window.envois.sons(); } catch (e) { if (!r.musiqueMise) return null; throw e; }
+  if (voulue(r).ailleurs) try { sons = await window.envois.sons(); } catch {}   // mise à l'instant, à un autre endroit
+  const v = enLigne(r); if (!v){ if (voulue(r).ailleurs) throw Object.assign(Error("ailleurs"), { ailleurs: true }); return null; }
+  if (derniere.fichier !== v.fichier) derniere = { fichier: v.fichier, blob: await window.envois.assembler(SON[r.id], v.fichier, suivi) };
+  return derniere.blob;
+}
+const texteDe = r => [r.description, mienne(r)?.credit].filter(Boolean).join("\n\n");
 // L'atelier renvoie ici avec #id de la fiche
 function allerFiche(){
   const id = location.hash.slice(1); if (!/^spl-/.test(id) || !reels.some(r => r.id === id)) return;
@@ -257,7 +271,7 @@ function creer(id){
   q.eyt = el("textarea", { rows: 2, id: `y-${id}`, maxLength: 100 }); q.edesc = el("textarea", { rows: 10, id: `t-${id}`, maxLength: 2200 });
   q.eyt.setAttribute("aria-label", "Titre YouTube"); q.edesc.setAttribute("aria-label", "Description");
   const noter = () => brouillons[id] = [q.eyt.value, q.edesc.value]; q.eyt.oninput = q.edesc.oninput = noter;
-  q.bv = bouton("Enregistrer la vidéo", b => garder(b, sur(c.r.video), id + ".mp4", mixDe(c.r)?.blob), "b go");
+  q.bv = bouton("Enregistrer la vidéo", b => garder(b, sur(c.r.video), id + ".mp4", s => q.sansMusique ? null : maVersion(c.r, s)), "b go");
   q.bm = bouton("Enregistrer la miniature", b => garder(b, sur(c.r.mini), id + "-miniature.jpg"));
   q.lireR = el("div", { className: "r" }, bouton("Copier la description", b => copier(b, texteDe(c.r))), bouton("Copier le titre", b => copier(b, c.r.titreYoutube || "")),
     bouton("Modifier", () => { brouillons[id] = [c.r.titreYoutube || "", c.r.description || ""]; remplir(c); q.edesc.focus(); }));
@@ -282,9 +296,9 @@ function remplir(c){
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
   { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: String(r.bpm).replace(".", ",") + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${String(c.bpm).replace(".", ",")} BPM). `, el("a", { href: c.lien || "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
-  if (q.bs){ const m = mixDe(r); q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + joli(m.nom) + " »" + doublon(r) : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m;
+  if (q.bs){ const m = mienne(r); q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + joli(m.nom) + " »" + doublon(r) : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m;
     // musique déjà mise, mais la vidéo n'est pas dans cette mémoire : on le dit, pour ne jamais poster la vidéo de base par erreur
-    const perdue = !m && r.musiqueMise; q.br.hidden = q.bf.hidden = !perdue; q.bv.textContent = q.bv.dataset.nom = perdue ? "Enregistrer sans ma musique" : "Enregistrer la vidéo"; q.bv.classList.toggle("go", !perdue); q.bf.classList.toggle("go", !!perdue);
+    const perdue = !m && r.musiqueMise; q.sansMusique = !!perdue; q.br.hidden = q.bf.hidden = !perdue; q.bv.textContent = q.bv.dataset.nom = perdue ? "Enregistrer sans ma musique" : "Enregistrer la vidéo"; q.bv.classList.toggle("go", !perdue); q.bf.classList.toggle("go", !!perdue);
     if (perdue){ q.son.hidden = false; q.son.textContent = "☁ Tu as déjà mis « " + joli(r.musiqueMise) + " », à un autre endroit. Touche « Récupérer ma version »."; } }
   if (b){ if (q.eyt.value !== b[0]) q.eyt.value = b[0]; if (q.edesc.value !== b[1]) q.edesc.value = b[1]; }
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
