@@ -121,7 +121,7 @@ async function save({ filename, data }){
 }
 const prendreTexte = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(r.status); return r.text(); });
 const version = async () => { const [a, b] = await Promise.all([prendreTexte("donnees.json"), prendreTexte("comptes.json").catch(() => "null")]); return JSON.stringify({ ...JSON.parse(a), comptes: JSON.parse(b) }); };
-let texte; const paquet = version().then(t => JSON.parse(texte = t));   // réécrit à chaque construction : change donc à chaque mise à jour
+let texte, enCours; const paquet = () => enCours ??= version().then(t => JSON.parse(texte = t)).catch(e => { enCours = null; throw Object.assign(Error("pas de connexion"), { reseau: true, cause: e }); });   // réécrit à chaque construction : change donc à chaque mise à jour
 async function ouvrirDonnees(p){ const d = JSON.parse(new TextDecoder().decode(await ouvrirOctets(oct(p.donnees)))); noms = d.noms; await ouvrirComptes(p.comptes); base = { ...d.base, ...base2 }; }
 async function ouvrirComptes(c){
   if (!c) return;   // pas de réseau : on garde ce qu'on a
@@ -138,19 +138,23 @@ async function ouvrirComptes(c){
   } catch { cle2 = null; }
 }
 async function essayer(brute){
-  const p = await paquet;
+  const p = await paquet();
   cle = await crypto.subtle.importKey("raw", brute, "AES-GCM", false, ["decrypt", "encrypt"]);
   const h = await crypto.subtle.digest("SHA-256", new Uint8Array([...brute, ...new TextEncoder().encode("qdp-ecriture")]));
   jeton = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
   await ouvrirDonnees(p);
 }
 async function depuisCode(code){
-  const p = await paquet, k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: oct(p.sel), iterations: p.tours }, k, 256));
+  const p = await paquet(), e = p.enveloppe, k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: oct((e || p).sel), iterations: (e || p).tours }, k, 256));
+  return e ? new Uint8Array(await ouvrirOctets(oct(e.cle), await crypto.subtle.importKey("raw", b, "AES-GCM", false, ["decrypt"]))) : b;   // le code ouvre l'enveloppe, qui contient la clé (page-reels/code.mjs)
 }
 const ouvert = (async () => {
   await new Promise(r => document.readyState === "loading" ? addEventListener("DOMContentLoaded", r) : r());
-  const garde = lire("qdp-cle"); if (garde) try { await essayer(oct(garde)); return; } catch {}
+  const garde = lire("qdp-cle"); if (garde) for (let d;;) try { await essayer(oct(garde)); d?.remove(); return; } catch (e) {
+    if (!e.reseau){ d?.remove(); break; }   // sans internet, on ne redemande pas le code : on attend le réseau
+    d ??= bandeau("Pas de connexion internet. Je réessaie tout seul…"); await new Promise(r => { addEventListener("online", r, { once: true }); setTimeout(r, 4000); });
+  }
   document.body.classList.add("ferme");
   const f = document.createElement("section"), LONG = 6; f.className = "code"; f.setAttribute("aria-label", "Code");
   f.innerHTML = '<h1>Entre ton code</h1><div class="pts" aria-hidden="true">' + "<i></i>".repeat(LONG) + '</div><p role="status"></p><div class="pave">' +
@@ -165,9 +169,9 @@ const ouvert = (async () => {
       if (c === "Effacer") saisi = saisi.slice(0, -1); else { saisi += c; p.textContent = ""; }
       voir(); if (saisi.length < LONG) return;
       occupe = true; p.textContent = "Ouverture…";
-      try { await paquet; } catch { return rate("Pas de connexion. Recharge la page."); }
+      try { await paquet(); } catch { return rate("Pas de connexion internet. Réessaie dans un instant."); }
       try { const k = await depuisCode(saisi); await essayer(k); try { ecrire("qdp-cle", btoa(String.fromCharCode(...k))); } catch {} }
-      catch { return rate("Ce n'est pas le bon code."); }
+      catch (e) { return rate(e.reseau ? "Pas de connexion internet. Réessaie dans un instant." : "Ce n'est pas le bon code."); }
       removeEventListener("keydown", clavier); f.remove(); document.body.classList.remove("ferme"); ok();
     };
     const clavier = e => { if (/^\d$/.test(e.key)) touche(e.key); else if (e.key === "Backspace") touche("Effacer"); };

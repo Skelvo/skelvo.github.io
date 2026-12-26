@@ -86,7 +86,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="563589abddc3"</script>
+<script>window.QDP_APPLI="91fb598d301a"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -231,14 +231,15 @@ const chanson = t => joli(t || "").replace(/[([].*?[)\]]/g, "").toLowerCase().re
 const doublon = r => { const n = chanson(r.musiqueMise), l = n ? reels.filter(x => x !== r && x.id !== r.id && chanson(x.musiqueMise) === n && heureTot(x) <= heureTot(r)) : []; return l.length ? ". ⚠ Attention, elle sert déjà sur « " + l[0].titre + " »." : "."; };
 const heureTot = r => nFait(r) ? "0" : (plan[r.id] || "9") + r.id;
 const deplies = new Set();   // vidéos postées : repliées, sauf celles qu'on ouvre
-const mixDe = r => { const m = musiques[r.id]; return m && !(r.musiqueLe > m.le) ? m : null; }, joli = t => { try { return decodeURIComponent(t); } catch { return t; } };
+const mixDe = r => { const m = musiques[r.id]; return m && !(r.musiqueLe > m.le) && !sons?.some(x => x.mix === r.id && x.fait > m.le) ? m : null; }, joli = t => { try { return decodeURIComponent(t); } catch { return t; } };
 // Sa musique, faite ici ou à un autre endroit : dans ce cas son mélange est en ligne, et la vidéo est refaite à la demande (même image, son recopié tel quel)
 const enLigne = r => { if (!SON[r.id] || !sons || mixDe(r)) return null; const v = voulue(r); return v.type === "son" ? v : null; };
 const mienne = r => mixDe(r) || enLigne(r);
 let derniere = {};   // une seule gardée en mémoire : 30 Mo chacune
 async function maVersion(r, suivi = () => {}){
-  if (mixDe(r)) return mixDe(r).blob; if (!SON[r.id] || !window.envois?.assembler) return null;
-  if (!sons) try { sons = await window.envois.sons(); } catch (e) { if (!r.musiqueMise) return null; throw e; }
+  if (!SON[r.id] || !window.envois?.assembler) return mixDe(r)?.blob || null;
+  if (!sons) try { sons = await window.envois.sons(); } catch (e) { if (mixDe(r)) return mixDe(r).blob; if (!r.musiqueMise) return null; throw e; }
+  if (mixDe(r)) return mixDe(r).blob;   // sauf si une version plus récente est en ligne
   if (voulue(r).ailleurs) try { sons = await window.envois.sons(); } catch {}   // mise à l'instant, à un autre endroit
   const v = enLigne(r); if (!v){ if (voulue(r).ailleurs) throw Object.assign(Error("ailleurs"), { ailleurs: true }); return null; }
   if (derniere.fichier !== v.fichier) derniere = { fichier: v.fichier, blob: await window.envois.assembler(SON[r.id], v.fichier, suivi) };
