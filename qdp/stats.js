@@ -1,8 +1,10 @@
-// Onglet « Stats » de l'appli : les vues YouTube des trois chaînes, jour par jour.
+// Page « Stats » de l'appli : le total des trois plateformes, chaque profil par plateforme, puis YouTube jour par jour.
+// Instagram et TikTok viennent des captures d'Axoo (table qdp_captures) : la date du relevé est toujours affichée.
 // Chiffres bruts lus par window.envois.stats() (fonction Supabase qdp_courbes). Rien n'est inventé : un jour que YouTube
 // n'a pas encore séparé est une moyenne, montrée comme telle, et remplacée toute seule par le vrai chiffre.
 {
 const CH = { qdp: ["qdpdaily", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"] };
+const PF = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
 const jourPlus = (j, n) => { const d = new Date(j + "T12:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const ecart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // Pour une chaîne et une mesure (vues ou likes) : { jour: { v, estime } }
@@ -25,13 +27,20 @@ function calculer(d, k){
   const series = {}; for (const c in s){ let t = 0; series[c] = jours.map(j => ({ jour: s[c][j]?.v || 0, estime: !!s[c][j]?.estime, total: t += s[c][j]?.v || 0 })); }
   return { jours, series };
 }
-if (typeof window === "undefined") globalThis.calculerStats = calculer;
+// Dernier total connu, par chaîne et par plateforme. YouTube est relu toutes les heures ; une plateforme sans chiffre reste absente, jamais zéro.
+function plateformes(d){
+  const t = {}; for (const c in CH){ const id = CH[c][0], y = d.releves.filter(x => x.c === id).at(-1); t[c] = {};
+    if (y) t[c].youtube = { vues: calculer(d, "vues").series[c]?.at(-1)?.total ?? y.vues, le: d.maj, abonnes: d.abonnes?.[id] };
+    for (const x of d.autres?.totaux || []) if (x.c === id && PF[x.r]) t[c][x.r] = x; }
+  return t;
+}
+if (typeof window === "undefined") Object.assign(globalThis, { calculerStats: calculer, plateformesStats: plateformes });
 else {
 const nb = n => Math.round(n).toLocaleString("fr-FR"), NS = "http://www.w3.org/2000/svg";
 const el = (t, o = {}, ...e) => { const x = Object.assign(document.createElement(t), o); x.append(...e); return x; };
 const svg = (t, a, ...e) => { const x = document.createElementNS(NS, t); for (const k in a) x.setAttribute(k, a[k]); x.append(...e); return x; };
 const garde = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, ranger = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let data = garde("qdp-stats", null), reglage = { mode: "total", mesure: "vues", duree: 0, ...garde("qdp-stats-vue", {}) }, boite, compte = "tous", lu = 0, enCours = false, rate = false, vu = false, large = 0;
+let data = garde("qdp-stats", null), reglage = { mode: "total", mesure: "vues", duree: 0, ou: "tout", ...garde("qdp-stats-vue", {}) }, boite, compte = "tous", lu = 0, enCours = false, rate = false, vu = false, large = 0;
 const jolie = j => new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
 const court = j => new Date(j + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 const aujourdhui = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
@@ -45,8 +54,16 @@ function dessiner(){
   if (!tout.jours.length) return boite.replaceChildren(el("p", { textContent: "Pas encore de chiffres." }));
   const d = long && reglage.duree ? Math.max(0, tout.jours.length - reglage.duree) : 0, jours = tout.jours.slice(d);
   const lesCh = Object.keys(CH).filter(c => compte === "tous" || c === compte), S = Object.fromEntries(lesCh.map(c => [c, tout.series[c].slice(d)])), m = reglage.mode, fin = jours.length - 1, seul = lesCh.length === 1;
-  // En haut : le grand chiffre et une carte par chaîne. Ils suivent le jour touché sur le graphique.
-  const gros = el("b", { className: "gros" }), sous = el("span"), date = el("p", { className: "le" });
+  // En haut, le global : toutes les plateformes réunies, puis chaque profil
+  const T = plateformes(data), reseaux = Object.keys(PF), somme = l => l.reduce((a, x) => a + (x?.vues || 0), 0), env = l => l.some(x => x?.arrondi) ? "≈ " : "", jourMeme = x => x.toDateString() === new Date().toDateString(), moment = (t, heure) => { const x = new Date(t); return heure && jourMeme(x) ? "à " + x.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(/^0(?=\d)/, "").replace(":", " h ") : "du " + court(x.toLocaleDateString("en-CA")); };
+  const barre = l => { const b = el("div", { className: "part", ariaHidden: "true" }); for (const r of reseaux) if (l[r]?.vues){ const i = el("i", { className: r }); i.style.flexGrow = l[r].vues; b.append(i); } return b; };
+  const detail = (l, date) => el("div", { className: "pfs" }, ...reseaux.map(r => { const x = l[r]; return el("div", {}, el("span", { className: "pf" }, el("i", { className: r }), PF[r]), el("b", { textContent: x ? (x.arrondi ? "≈ " : "") + nb(x.vues) : "?" }), el("small", { textContent: !x ? "pas de chiffre" : date ? r === "youtube" || !x.main ? "relevé " + moment(x.le, true) : "capture " + moment(x.le).slice(3) : x.abonnes == null ? "" : x.abonnes + (x.abonnes > 1 ? " abonnés" : " abonné") })); }));
+  const reunir = {}; for (const r of reseaux){ const l = lesCh.map(c => T[c][r]).filter(Boolean); if (l.length) reunir[r] = { vues: somme(l), arrondi: l.some(x => x.arrondi), main: l.some(x => x.main), le: l.map(x => x.le).sort()[0], abonnes: seul ? l[0].abonnes : null }; }
+  const toutes = Object.values(reunir), manque = reseaux.filter(r => !reunir[r]);
+  const global = el("section", { className: "global" }, el("p", {}, el("b", { className: "gros", textContent: env(toutes) + nb(somme(toutes)) }), el("span", { textContent: `vues en tout${seul ? " pour " + CH[lesCh[0]][1] : ""}${manque.length ? ", sans " + manque.map(r => PF[r]).join(" ni ") : ""}` })), barre(reunir), detail(reunir, true));
+  const profils = seul ? [el("p", { className: "note", textContent: "Abonnés : " + reseaux.filter(r => T[lesCh[0]][r]?.abonnes != null).map(r => `${T[lesCh[0]][r].abonnes} sur ${PF[r]}`).join(", ") + "." })] : [el("h2", { textContent: "Par profil" }), ...lesCh.map(c => el("section", { className: "profil " + c }, el("div", { className: "nom" }, el("img", { src: CH[c][2], alt: "" }), el("span", { textContent: CH[c][1] }), el("b", { textContent: env(Object.values(T[c])) + nb(somme(Object.values(T[c]))) })), barre(T[c]), detail(T[c]))) ];
+  // YouTube jour par jour : les cartes suivent le jour touché sur le graphique
+  const gros = el("b"), sous = el("span"), date = el("p", { className: "le" });
   const cartes = lesCh.map(c => { const t = el("b"), p = el("span"), a = data.abonnes?.[CH[c][0]];
     return { c, t, p, e: el("div", { className: "ch " + c }, el("div", { className: "nom" }, el("img", { src: CH[c][2], alt: "" }), CH[c][1]), t, p, el("small", { textContent: a == null ? "" : a + (a > 1 ? " abonnés" : " abonné") })) }; });
   const total = i => lesCh.reduce((s, c) => s + S[c][i].total, 0), jour = i => lesCh.reduce((s, c) => s + S[c][i].jour, 0);
@@ -83,19 +100,18 @@ function dessiner(){
   const flous = jours.filter((_, i) => lesCh.some(c => S[c][i].estime)), note = [];
   if (flous.length) note.push(`${flous.map(court).join(" et ")} : YouTube n'a pas encore séparé ces jours. En pointillé, c'est leur moyenne. Le vrai chiffre arrivera tout seul.`);
   // Les vidéos qui marchent le mieux
-  const vids = data.videos.filter(v => lesCh.some(c => CH[c][0] === v.c) && v[k] != null).sort((a, b) => b[k] - a[k]).slice(0, 5), top = vids[0]?.[k] || 1;
-  const liste = el("ol", { className: "top" }, ...vids.map(v => { const c = lesCh.find(c => CH[c][0] === v.c), b = el("i", { className: c }); b.style.width = Math.max(1, v[k] / top * 100) + "%";
-    const t = [el("img", { src: CH[c][2], alt: CH[c][1] }), el("span", {}, el("span", { className: "ti", textContent: v.titre }), el("span", { className: "ba" }, b)), el("b", { textContent: nb(v[k]) })];
-    return el("li", {}, /^https:\/\/www\.youtube\.com\/shorts\/[\w-]+$/.test(v.lien) ? el("a", { href: v.lien, target: "_blank", rel: "noopener" }, ...t) : el("div", {}, ...t)); }));
+  const ou = reglage.ou, vids = [...data.videos.map(v => ({ ...v, r: "youtube" })), ...(data.autres?.videos || [])].filter(v => lesCh.some(c => CH[c][0] === v.c) && v.vues != null && (ou === "tout" || v.r === ou)).sort((a, b) => b.vues - a.vues).slice(0, 5), top = vids[0]?.vues || 1;
+  const liste = el("ol", { className: "top" }, ...vids.map(v => { const c = lesCh.find(c => CH[c][0] === v.c), b = el("i", { className: c }); b.style.width = Math.max(1, v.vues / top * 100) + "%";
+    const t = [el("img", { src: CH[c][2], alt: CH[c][1] }), el("span", {}, el("span", { className: "ti", textContent: v.titre }), ...(ou === "tout" ? [el("small", { textContent: PF[v.r] })] : []), el("span", { className: "ba" }, b)), el("b", { textContent: (v.arrondi ? "≈ " : "") + nb(v.vues) })];
+    return el("li", {}, /^https:\/\/www\.(youtube\.com\/shorts\/[\w-]+|instagram\.com\/reel\/[\w-]+\/|tiktok\.com\/@[\w.]+\/video\/\d+)$/.test(v.lien || "") ? el("a", { href: v.lien, target: "_blank", rel: "noopener" }, ...t) : el("div", {}, ...t)); }));
   const tab = el("table", {}, el("thead", {}, el("tr", {}, el("th", { textContent: "Jour" }), ...lesCh.map(c => el("th", { textContent: CH[c][1] })))), el("tbody", {}, ...pts.toReversed().map(i => el("tr", {}, el("th", { textContent: court(jours[i]) }), ...lesCh.map(c => el("td", { textContent: (S[c][i].estime ? "≈ " : "") + nb(S[c][i].jour) }))))));
   const ouvert = boite.querySelector("details")?.open, det = el("details", { className: "ag" }, el("summary", { textContent: `Les ${mot} de chaque jour` }), tab); det.open = !!ouvert;
-  const ig = lesCh.map(c => data.instagram?.[CH[c][0]]).filter(v => v != null).reduce((a, b) => a + b, 0), maj = data.maj && new Date(data.maj), quand = maj && (maj.toDateString() === new Date().toDateString() ? "à " : court(maj.toLocaleDateString("en-CA")) + " à ") + maj.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
   const cadre = el("div", { className: "cadre" }); cadre.append(s);
-  boite.replaceChildren(el("div", { className: "tete" }, date, el("p", {}, gros, sous)), el("div", { className: "chs" }, ...cartes.map(x => x.e)),
+  boite.replaceChildren(global, ...profils, el("h2", { textContent: "YouTube, jour par jour" }), el("div", { className: "tete" }, date, el("p", {}, gros, sous)), el("div", { className: "chs" }, ...cartes.map(x => x.e)),
     el("div", { className: "segs" }, choix("Affichage", "mode", [["total", "Au total"], ["jour", "Par jour"]]), choix("Mesure", "mesure", [["vues", "Vues"], ["likes", "J'aime"]]), ...(long ? [choix("Période", "duree", [[7, "7 jours"], [30, "30 jours"], [0, "Tout"]])] : [])),
     cadre, el("p", { className: "note", textContent: ["Glisse ton doigt sur la courbe pour voir un jour.", ...note].join(" ") }),
-    el("h2", { textContent: k === "vues" ? "Les plus vues" : "Les plus aimées" }), liste, det,
-    el("p", { className: "note", textContent: `YouTube seulement${quand ? ", lu " + quand : ""}, mis à jour toutes les heures${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. Instagram ne me montre pas encore ses vues, seulement ${nb(ig)} j'aime en tout. TikTok n'est pas relié.` }));
+    det, el("h2", { textContent: "Les plus vues" }), choix("Plateforme", "ou", [["tout", "Toutes"], ...Object.entries(PF)]), liste,
+    el("p", { className: "note", textContent: `YouTube se met à jour toutes les heures${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. ${toutes.some(x => x.main) ? "TikTok et Instagram viennent de tes captures : ils bougent quand tu en envoies de nouvelles, et n'ont pas encore de courbe. " : ""}« ≈ » veut dire arrondi.` }));
 }
 async function lire(){
   if (enCours || !boite || boite.hidden || document.hidden || Date.now() - lu < 5 * 60000) return; enCours = true;

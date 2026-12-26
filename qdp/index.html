@@ -87,25 +87,27 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 #stats{--qdp:light-dark(#1a5fb4,#2874d0);--splitlings:light-dark(#d65fc8,#d76cc9);--remonte:light-dark(#e0421f,#e2502f);display:grid;gap:16px;padding-bottom:48px}#stats p{margin:0}
 #stats .qdp{--co:var(--qdp)}#stats .splitlings{--co:var(--splitlings)}#stats .remonte{--co:var(--remonte)}
-#stats .le,#stats .note{color:var(--soft);font-size:14px}#stats .le{font-weight:700}.gros{display:block;font-size:clamp(52px,16vw,84px);font-weight:800;line-height:1;letter-spacing:-.03em}.tete span{font-weight:600}
-.chs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.ch{border:1.5px solid var(--line);border-top:5px solid var(--co);background:var(--card);border-radius:16px;padding:10px;display:grid;gap:2px}.ch .nom{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}.ch img,.top img{width:22px;height:22px;border-radius:50%;flex:none}.ch b{font-size:clamp(21px,6.2vw,32px);font-weight:800;line-height:1.2;letter-spacing:-.02em}.ch span{font-size:14px;font-weight:600}.ch small{font-size:13px;color:var(--soft)}
-.segs{display:flex;flex-wrap:wrap;gap:8px}.seg:nth-child(3){flex-basis:100%}.seg{display:flex;flex:1;padding:3px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}.seg button{flex:1;min-height:42px;padding:4px 8px;border:0;border-radius:12px;background:none;font-weight:700;font-size:14px;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+#stats .le,#stats .note{color:var(--soft);font-size:14px}#stats .le{font-weight:700}.pstats #filtres,.pstats #nb,.pstats #agenda,.pstats #envois,.pstats #list,.pstats #boiteidees{display:none}.pstats .cpt{margin-bottom:20px}.pstats .ban{height:clamp(130px,20vw,240px)}
+.bas{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:center;gap:8px;padding:6px 16px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1.5px solid var(--line)}.bas button{flex:1;max-width:220px;min-height:50px;border:0;border-radius:16px;background:none;color:var(--soft);font-weight:700;font-size:13px;line-height:1.2;display:grid;justify-items:center;align-content:center;gap:2px}.bas svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.bas button[aria-current]{background:var(--btn);color:var(--btnt)}.ferme .bas{display:none}.avecbas main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.avecbas .neuf{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#stats{--pf1:light-dark(#053657,#fdefdf);--pf2:light-dark(#3f86aa,#6fb3d4);--pf3:light-dark(#a3c4d4,#2f6c8f)}#stats i.youtube{background:var(--pf1)}#stats i.tiktok{background:var(--pf2)}#stats i.instagram{background:var(--pf3)}.global,.profil{display:grid;gap:12px}.global p span{font-weight:600}.part{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}.part i{min-width:3px}.pfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pfs>div{display:grid;align-content:start}.pf{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.pf i{width:11px;height:11px;border-radius:3px;flex:none}.pfs b{font-size:clamp(19px,5.6vw,28px);font-weight:800;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}.pfs small,.top small{font-size:13px;color:var(--soft);line-height:1.35}.top small{display:block}.profil{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:14px}.profil .nom{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.profil .nom img{width:30px;height:30px;border-radius:50%}.profil .nom b{margin-left:auto;font-size:24px;font-weight:800;letter-spacing:-.02em}.profil .part{height:10px}.tete b{font-size:22px;font-weight:800}
+.gros{display:block;font-size:clamp(48px,15vw,84px);font-weight:800;line-height:1;letter-spacing:-.03em}.tete span{font-weight:600}
+.chs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.ch{border:1.5px solid var(--line);border-top:5px solid var(--co);background:var(--card);border-radius:16px;padding:10px clamp(6px,2.4vw,10px);display:grid;gap:2px}.ch .nom{display:flex;align-items:center;gap:clamp(4px,1.5vw,6px);font-size:clamp(11.5px,3.4vw,13px);font-weight:700;white-space:nowrap}.ch img,.top img{width:22px;height:22px;border-radius:50%;flex:none}.ch img{width:clamp(16px,5vw,22px);height:auto}.ch b{font-size:clamp(21px,6.2vw,32px);font-weight:800;line-height:1.2;letter-spacing:-.02em}.ch span{font-size:14px;font-weight:600}.ch small{font-size:13px;color:var(--soft)}
+.segs{display:flex;flex-wrap:wrap;gap:8px}.seg:nth-child(3){flex-basis:100%}.seg{display:flex;flex:1;padding:3px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}.seg button{flex:1;min-height:42px;padding:4px 8px;border:0;border-radius:12px;background:none;font-weight:700;font-size:14px;white-space:nowrap}.seg button:nth-child(4),.seg button:has(~:nth-child(4)){font-size:clamp(12.5px,3.5vw,14px);padding:4px 2px}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 .cadre{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:12px 12px 4px}.cadre svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:visible}
 .gr{stroke:var(--line);stroke-width:1}.ax{fill:var(--soft);font-size:12px;font-weight:600}.cu{stroke:var(--soft);stroke-width:1.5}.co{fill:none;stroke:var(--co);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}.es{stroke-dasharray:1 8}.aire{fill:var(--co);opacity:.13}.ro{fill:var(--co);stroke:var(--card);stroke-width:2}.an{fill:var(--co)}
 #stats h2{font-size:22px;margin-top:8px}.top{list-style:none;margin:0;padding:0;display:grid;gap:4px}.top li>*{display:grid;grid-template-columns:22px 1fr max-content;gap:10px;align-items:center;min-height:52px;color:inherit;text-decoration:none}.top .ti{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .ba{display:block;height:8px;margin-top:5px}.top i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--co)}.top b{font-weight:800}
 #stats .ag{margin:0}#stats table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums;font-size:14px}#stats th,#stats td{text-align:right;padding:8px 0;border-top:1.5px solid var(--line);font-weight:600}#stats th:first-child{text-align:left}#stats thead th{color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.trace .co:not(.es){animation:trace .9s ease-out}@keyframes trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.trace .es{animation:venir .5s .7s both}@keyframes venir{from{opacity:0}}}
 </style>
-<script>window.QDP_APPLI="7542e03b6a40"</script>
+<script>window.QDP_APPLI="4127a781d147"</script>
 <script src="local.js"></script>
 </head>
 <body>
-<header><div class="ban" role="img" aria-label="QDP Daily"></div><div class="w"><h1>Mes Réels</h1><div class="n" id="nb"></div></div></header>
+<header><div class="ban" role="img" aria-label="QDP Daily"></div><div class="w"><h1 id="titre">Mes Réels</h1><div class="n" id="nb"></div></div></header>
 <main class="w">
   <div class="cpt" id="comptes" role="group" aria-label="Compte"></div>
   <div class="f" id="filtres">
     <button data-f="reste" aria-pressed="true">À poster</button>
-    <button data-f="stats" aria-pressed="false" hidden>Stats</button>
     <button data-f="tout" aria-pressed="false">Tout</button>
     <button data-f="fait" aria-pressed="false">Postés</button>
     <button data-f="vieux" aria-pressed="false">Anciennes versions</button>
@@ -121,6 +123,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
     <form class="add" id="ajout"><input id="idee" maxlength="200" placeholder="Note une idée" aria-label="Nouvelle idée"><button class="b go">Ajouter</button></form>
   </section>
 </main>
+<nav class="bas" id="pages" aria-label="Pages" hidden><button type="button" data-p="publier"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>Publier</button><button type="button" data-p="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M12 20V4M20 20V9"/></svg>Stats</button></nav>
 <div id="lecteur" role="dialog" aria-modal="true" aria-label="Lecteur vidéo" hidden><div id="ecran"></div><div><button id="plein" hidden>Plein écran</button><button id="fermer">Fermer</button></div></div>
 <script src="stats.js"></script>
 <script>
@@ -265,7 +268,7 @@ const texteDe = r => [r.description, mienne(r)?.credit].filter(Boolean).join("\n
 // L'atelier renvoie ici avec #id de la fiche
 function allerFiche(){
   const id = location.hash.slice(1); if (!/^spl-/.test(id) || !reels.some(r => r.id === id)) return;
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(null, "", location.pathname + location.search); if (page === "stats") allerPage("publier");
   if (choix !== "tous" && choix !== compte({ id })){ choix = compte({ id }); dessiner(); dessinerIdees(); }
   if (!cartes[id]?.e.isConnected) document.querySelector('[data-f="tout"]').click();
   requestAnimationFrame(() => setTimeout(() => cartes[id]?.e.scrollIntoView({ block: "start" }), 60));
@@ -443,10 +446,15 @@ function dessiner(){
     const cle = r => plan[r.id] ? plan[r.id] + String(heureDe(r)).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
     vus.sort((a, b) => cle(a) < cle(b) ? -1 : 1).forEach(carte);
   } else vus.sort((a, b) => (b.numero || 0) - (a.numero || 0)).forEach(carte);
-  const L = $("list"), st = filtre === "stats"; document.querySelector('[data-f="stats"]').hidden = !window.envois?.stats; $("boiteidees").hidden = st; window.stats?.afficher($("stats"), st, choix); if (st) return L.replaceChildren();
-  if (!ordre.length) return L.replaceChildren(el("p", { textContent: reels.length ? "Rien ici pour l'instant." : "" }));
+  const L = $("list"); montrerPage(); if (!ordre.length) return L.replaceChildren(el("p", { textContent: reels.length ? "Rien ici pour l'instant." : "" }));
   if (ordre.length !== L.children.length || ordre.some((e, i) => e !== L.children[i])) L.replaceChildren(...ordre);
 }
+// Deux pages, en bas de l'écran : publier d'un côté, regarder les stats de l'autre (demande d'Axoo du 27 décembre 2026). Chacune garde sa place.
+let page = "publier", hauteurs = {}; try { if (localStorage.getItem("qdp-page") === "stats") page = "stats"; } catch {}
+function montrerPage(){ const ok = !!window.envois?.stats, st = ok && page === "stats"; $("pages").hidden = !ok; document.body.classList.toggle("avecbas", ok); document.body.classList.toggle("pstats", st); $("titre").textContent = st ? "Mes stats" : "Mes Réels";
+  for (const b of $("pages").children) b.dataset.p === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); window.stats?.afficher($("stats"), st, choix); }
+function allerPage(p){ if (p === page) return scrollTo({ top: 0 }); if (page === "publier") garderVue(); hauteurs[page] = scrollY; page = p; try { localStorage.setItem("qdp-page", p); } catch {} montrerPage(); scrollTo({ top: hauteurs[p] || 0, behavior: "instant" }); }
+$("pages").onclick = e => { const b = e.target.closest("button"); if (b) allerPage(b.dataset.p); };
 function dessinerComptes(){
   const c = $("comptes");
   if (!c.children.length) for (const k of ["tous", ...Object.keys(COMPTES)]){ const b = el("button", { type: "button" }, ...(k === "tous" ? ["Tous"] : [logo(k), COMPTES[k][0]])); b.dataset.c = k; c.append(b); }
@@ -468,11 +476,11 @@ function dessinerAgenda(liste){
 }
 $("filtres").onclick = e => { const b = e.target.closest("button"); if (!b) return; filtre = b.dataset.f; garderVue(); for (const x of $("filtres").children) x.setAttribute("aria-pressed", x === b); dessiner(); };
 // L'appli rouvre là où Axoo était : compte (qdp-compte), onglet et endroit dans la liste
-function garderVue(){ try { localStorage.setItem("qdp-vue", JSON.stringify({ f: filtre, y: Math.round(scrollY) })); } catch {} }
+function garderVue(){ if (page === "stats") return; try { localStorage.setItem("qdp-vue", JSON.stringify({ f: filtre, y: Math.round(scrollY) })); } catch {} }
 history.scrollRestoration = "manual"; let vueGardee = null; try { vueGardee = JSON.parse(localStorage.getItem("qdp-vue")); } catch {}
 if (vueGardee && document.querySelector(`[data-f="${CSS.escape(vueGardee.f || "")}"]`)){ filtre = vueGardee.f; for (const x of $("filtres").children) x.setAttribute("aria-pressed", x.dataset.f === filtre); }
 addEventListener("pagehide", () => { if (!replacer) garderVue(); }); addEventListener("visibilitychange", () => { if (document.hidden && !replacer) garderVue(); });
-function reprendrePlace(){ if (!replacer || !reels.length) return; replacer = false; const y = vueGardee?.y; if (y > 0) requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); }
+function reprendrePlace(){ if (!replacer || !reels.length) return; replacer = false; const y = vueGardee?.y; if (page === "stats") hauteurs.publier = y; else if (y > 0) requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); }
 // Le jour change pendant que l'appli est ouverte : le programme suit
 let heure = new Date().getHours(); const suivre = () => { const h = new Date().getHours(); if (h !== heure && !document.hidden){ heure = h; dessiner(); } }; setInterval(suivre, 60000); addEventListener("visibilitychange", suivre);
 
