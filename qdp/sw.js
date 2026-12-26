@@ -1,6 +1,6 @@
 // La page s'ouvre même sans réseau ; les vidéos, trop lourdes, ne sont pas gardées.
 const C = "qdp-1";
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "local.js", "donnees.json", "banniere.jpg", "splitlings.jpg", "icone-192.png"]))); });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "local.js", "donnees.json", "banniere.jpg", "splitlings.jpg", "remonte.jpg", "icone-192.png"]))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;

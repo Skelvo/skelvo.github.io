@@ -33,7 +33,7 @@ h1{font-size:34px}
 .n{display:flex;flex-wrap:wrap;gap:10px 22px}.n b{display:block;font-size:26px;font-weight:800;line-height:1.1}.n span{font-size:14px;color:var(--soft)}
 .f{display:flex;gap:8px;padding-block:20px 16px;overflow-x:auto;scrollbar-width:none}
 .f button{flex:none}
-.cpt{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:20px;padding:4px;border:1.5px solid var(--line);border-radius:18px;background:var(--card)}
+.cpt{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-top:20px;padding:4px;border:1.5px solid var(--line);border-radius:18px;background:var(--card)}
 .cpt button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 4px;border:0;border-radius:14px;background:none;font-weight:700;font-size:15px}
 .cpt button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 .cpt img,.qui img,.ag img{width:28px;height:28px;border-radius:50%;flex:none;display:block}
@@ -43,8 +43,8 @@ h1{font-size:34px}
 .ag summary{cursor:pointer;font-weight:800;font-size:18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;list-style:none}
 .ag summary::-webkit-details-marker{display:none}.ag summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px)}.ag[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
 .ag h3{font-size:14px;color:var(--soft);font-weight:700;padding:12px 0 2px;border-top:1.5px solid var(--line)}
-.ag button{display:grid;grid-template-columns:44px 28px 1fr;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;padding:4px 0;text-align:left}
-.ag button b{font-weight:800}.ag button.ok{color:var(--ok);font-weight:700}.ag div:last-child{padding-bottom:12px}
+.ag button{display:grid;grid-template-columns:max-content 28px 1fr;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;padding:4px 0;text-align:left}
+.ag button b{font-weight:800;min-width:66px;white-space:nowrap}.ag button.ok{color:var(--ok);font-weight:700}.ag div:last-child{padding-bottom:12px}
 .f button,.b{border:1.5px solid var(--line);background:var(--card);min-height:44px;padding:8px 16px;font-weight:600;font-size:15px;border-radius:22px}
 .f button[aria-pressed=true],.b.go{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
 #msg{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:16px}
@@ -84,7 +84,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="7498a0428aa8"</script>
+<script>window.QDP_APPLI="5ba71c863494"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -121,21 +121,21 @@ const dire = m => { $("msg").textContent = m; $("msg").hidden = !m; };
 const poste = r => r.poste || {};
 // Le programme : une histoire vraie et une 3D par jour, dans l'ordre des numéros. Il se recalcule tout seul :
 // un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo, La ville) garde sa date.
-const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19] }, FIN = 21;
+const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19], remonte: ["Montage", 20.5] }, FIN = 21;
 // Splitlings : un style par créneau, donc trois vidéos différentes chaque jour (« style » dans textes.json)
 const STYLES = { musique: ["Musique", 19], bille: ["Une seule bille", 17], jeu: ["Niveau de jeu", 13], detente: ["Détente", 17, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
-// Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, les autres sur QDP Daily
-const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : "qdp";
+// Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, les autres sur QDP Daily
+const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : "qdp";
 let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
-const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.heure || style(r)[1], logo = c => el("img", { src: COMPTES[c][1], alt: "" });
-const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
+const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => r.heure || style(r)[1], heureDit = r => { const h = heureDe(r), m = Math.round(h % 1 * 60); return Math.floor(h) + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, logo = c => el("img", { src: COMPTES[c][1], alt: "" });
+const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
-  const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
-  for (const g of ["vrai", "trois", "split", "musique", "bille", "jeu"]){
+  const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && g !== "remonte" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
+  for (const g of ["vrai", "trois", "split", "remonte", "musique", "bille", "jeu"]){
     const pris = special(g); if (g in STYLES){ const n = {}; for (const r of vrais) if (r.date && r.style && (n[r.date] = (n[r.date] || 0) + 1) > 2) pris.add(r.date); }   // trois vidéos déjà calées ce jour-là : on n'en rajoute pas
     const libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
     const serie = vrais.filter(r => serieDe(r) === g && !r.date).sort((a, b) => (a.style === "detente") - (b.style === "detente") || (a.numero || 0) - (b.numero || 0));
@@ -285,10 +285,10 @@ function remplir(c){
   q.eyt.hidden = q.edesc.hidden = q.ecrR.hidden = !b; q.yt.hidden = q.desc.hidden = q.lireR.hidden = !!b;
   q.dl.hidden = !dl || !!r.aVenir; q.k.hidden = q.x1.hidden = q.x2.hidden = !!r.aVenir; if (r.aVenir) q.lireR.hidden = true;
   q.play.lastChild.textContent = r.aVenir ? "Bientôt" : "Regarder";
-  const nom = style(r)[0], h = heureDe(r), fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
+  const nom = style(r)[0], fini = RES.filter(([k]) => !poste(r)[k]).map(x => x[1]);
   const ok = !fini.length, jours = RES.map(([k]) => poste(r)[k]).filter(Boolean).sort(); c.e.classList.toggle("ok", ok); c.e.classList.toggle("plie", ok && !deplies.has(r.id)); q.pli.hidden = !ok; q.pli.firstChild.textContent = q.pli.firstChild.dataset.nom = deplies.has(r.id) ? "Replier" : "Voir les détails"; q.pli.firstChild.setAttribute("aria-expanded", deplies.has(r.id));   // vert : postée sur les trois réseaux
   q.quand.hidden = !plan[r.id] && fini.length === RES.length;
-  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: h + " h" })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
+  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: heureDit(r) })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
 }
 let plan = {};
@@ -317,8 +317,8 @@ function dessinerAgenda(liste){
   for (const r of prevus){
     const j = jour(r), n = nFait(r), ok = n === RES.length, etat = ok ? " ✓" : n ? ` (reste ${RES.filter(([k]) => !poste(r)[k]).map(x => x[1]).join(" et ")})` : "";
     if (jours.at(-1)?.j !== j) jours.push({ j, e: el("div", {}, el("h3", { textContent: jourDit(j) })) });
-    const b = el("button", { type: "button" }, el("b", { textContent: heureDe(r) + " h" }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : etat) })); if (ok) b.className = "ok";
-    b.setAttribute("aria-label", `${heureDe(r)} h, ${COMPTES[compte(r)][0]}, ${r.titre}${ok ? ", postée" : n ? etat : ""}`);
+    const b = el("button", { type: "button" }, el("b", { textContent: heureDit(r) }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : etat) })); if (ok) b.className = "ok";
+    b.setAttribute("aria-label", `${heureDit(r)}, ${COMPTES[compte(r)][0]}, ${r.titre}${ok ? ", postée" : n ? etat : ""}`);
     b.onclick = () => { const f = ok ? "fait" : "reste"; if (filtre !== f) document.querySelector(`[data-f="${f}"]`).click(); cartes[r.id]?.e.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); };
     jours.at(-1).e.append(b);
   }
