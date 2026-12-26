@@ -86,7 +86,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
 </style>
-<script>window.QDP_APPLI="5ed81c037631"</script>
+<script>window.QDP_APPLI="58ea18e1af30"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -301,16 +301,50 @@ function remplir(c){
 let envois = [], envoisActifs = true, luEnvois = false;
 const envoisDe = id => envois.filter(e => e.video === id), nomRes = k => RES.find(x => x[0] === k)[1];
 const quandDit = h => { const d = new Date(h), m = d.getMinutes(); return jourDit(iso(d)) + " à " + d.getHours() + " h" + (m ? " " + String(m).padStart(2, "0") : ""); };
+// Le jour et l'heure de la fiche : c'est ce qu'Axoo voit quand il dit oui, donc ce qui part
+const heurePrevue = r => { if (!r || !plan[r.id]) return ""; const [a, m, j] = plan[r.id].split("-"), h = Number(heureDe(r)); return new Date(a, m - 1, j, Math.floor(h), Math.round(h % 1 * 60)).toISOString(); };
+// Splitlings : si Axoo a mis une musique dans l'atelier, c'est sa version qui part, sinon la version de base
+let sons = null, enSynchro = null, fichesFaites = false;
+function voulue(r){
+  const ici = mixDe(r), la = sons?.find(x => x.mix === r.id), le = r.musiqueLe || 0;
+  if (ici && (!la || ici.le > la.fait)) return { version: ici.le, type: "film", nom: ici.nom, credit: ici.credit, blob: ici.blob };
+  if (la && !(le > la.fait)) return { version: la.fait, type: "son", nom: la.nom, credit: la.credit, fichier: la.fichier };
+  if (r.musiqueMise) return { ailleurs: true };
+  return { version: le, type: "base" };   // le > 0 : musique retirée
+}
+const aJour = r => { if (!SON[r.id]) return true; const v = voulue(r); return !!sons && !v.ailleurs && envoisDe(r.id).every(e => e.statut === "fait" || (e.version || 0) >= v.version); };
+const texteEnvoi = r => [r.description, SON[r.id] && voulue(r).credit].filter(Boolean).join("\n\n");
+async function donnerVersion(r){
+  const v = voulue(r), d = { video: r.id, fait: v.version, type: v.type }; if (v.ailleurs) return;
+  if (v.type !== "base"){ const { lien } = await window.envois.preparer({ action: "place", ...d }); await window.envois.deposer(lien, v.type === "film" ? v.blob : await window.envois.ouvrirSon(v.fichier)); }
+  await window.envois.preparer(v.type === "base" ? { action: "base", ...d } : { action: "pret", ...d, nom: joli(v.nom), image: SON[r.id] });
+}
+// Toute seule, à chaque ouverture : la musique de l'atelier rejoint l'outil d'envoi. Un film entier (lourd) attend le oui d'Axoo.
+function synchroniserVersions(force){
+  if (enSynchro) return force ? enSynchro.then(() => synchroniserVersions(force)) : enSynchro;
+  return enSynchro = (async () => { let change = false;
+    try {
+      const mes = reels.filter(r => genre(r) === "split" && !r.ancienne && !r.aVenir && ["instagram", "youtube"].some(k => !poste(r)[k])); if (!mes.length || !luEnvois) return;
+      if (!fichesFaites){ fichesFaites = true; const h = {}; for (const r of mes) if (!envoisDe(r.id).length && heurePrevue(r)) h[r.id] = heurePrevue(r); if (Object.keys(h).length){ await window.envois.preparer({ action: "fiches", heures: h }); await lireEnvois(); } }
+      sons = await window.envois.sons();
+      for (const r of mes) if (envoisDe(r.id).length && !aJour(r)){
+        const v = voulue(r), dit = envoisDe(r.id).some(e => e.statut === "valide"); if (v.ailleurs || v.type === "film" && !dit && force !== r.id) continue;
+        try { await donnerVersion(r); change = true; await lireEnvois(); if (dit) await renouveler(r); } catch (e) { console.warn(r.id, e); }
+      }
+    } catch (e) { console.warn(e); } finally { enSynchro = null; if (change || sons) dessiner(); }
+  })();
+}
 function etatEnvoi(e){
   const h = quandDit(e.heure), H = h[0].toLowerCase() + h.slice(1);
   if (e.statut === "erreur") return { t: "Pas partie. " + (e.erreur || "Raison inconnue."), c: "non", g: "rate" };
   if (e.statut === "fait") return new Date(e.heure) > new Date() ? { t: "Envoyée, sortira " + H, c: "oui", g: "prevu" } : { t: "✓ En ligne" + (e.erreur ? ". " + e.erreur : ""), c: "oui", g: "parti" };
   if (e.statut === "valide") return !envoisActifs ? { t: "Autorisée, mais l'envoi automatique est coupé", c: "non", g: "rate" } : { t: "Programmée " + H + (e.erreur ? ". Un essai a raté, l'outil recommence : " + e.erreur : ""), c: "oui", g: "prevu" };
-  return { t: "Pas autorisée, prévue " + H, c: "", g: "attente" };
+  const r = reels.find(r => r.id === e.video), q = heurePrevue(r) || e.heure, Q = quandDit(q);
+  return { t: "Pas autorisée, prévue " + Q[0].toLowerCase() + Q.slice(1) + (new Date(q) < new Date() ? " (partira tout de suite si tu autorises)" : ""), c: "", g: "attente" };
 }
 async function lireEnvois(){
   if (!window.envois || document.hidden) return;
-  try { const s = await window.envois.lire(); if (!s) return; const avant = JSON.stringify([envois, envoisActifs]); envois = s.envois; envoisActifs = s.actif; if (avant !== JSON.stringify([envois, envoisActifs]) || !luEnvois){ luEnvois = true; if (reels.length) dessiner(); } cocherEnvois(); } catch {}
+  try { const s = await window.envois.lire(); if (!s) return; const avant = JSON.stringify([envois, envoisActifs]); envois = s.envois; envoisActifs = s.actif; if (avant !== JSON.stringify([envois, envoisActifs]) || !luEnvois){ luEnvois = true; if (reels.length) dessiner(); } cocherEnvois(); return true; } catch {}
 }
 // Un envoi réussi coche le réseau une seule fois : si Axoo décoche ensuite, on n'y revient pas
 async function cocherEnvois(){
@@ -324,7 +358,8 @@ async function cocherEnvois(){
 }
 async function reglerEnvois(b, liste, action, r){
   b.disabled = true; b.textContent = "Un instant…"; let souci = "";
-  for (const e of liste) try { const x = await window.envois.regler(e.id, action, r?.titreYoutube, r?.description); if (x !== "ok") souci = "L'envoi est déjà en cours, il ne peut plus changer."; } catch { souci = "Pas de connexion, rien n'est sûr. Vérifie l'état et réessaie."; }
+  if (action === "autoriser" && SON[r.id]){ b.textContent = "J'apporte ta musique…"; await synchroniserVersions(r.id); if (!aJour(r)){ b.disabled = false; b.textContent = b.dataset.nom; return dire("Ta version avec musique n'est pas encore arrivée dans l'outil, donc rien n'est autorisé. Vérifie ta connexion et réessaie."); } }
+  const heure = action === "autoriser" ? heurePrevue(r) : ""; for (const e of liste) try { const x = await window.envois.regler(e.id, action, r?.titreYoutube, r && texteEnvoi(r), e.statut === "attente" ? heure : ""); if (x !== "ok") souci = "L'envoi est déjà en cours, il ne peut plus changer."; } catch { souci = "Pas de connexion, rien n'est sûr. Vérifie l'état et réessaie."; }
   await lireEnvois(); b.disabled = false; b.textContent = b.dataset.nom; dessiner(); dire(souci);
 }
 // Postée à la main : l'envoi automatique prévu sur ce réseau est annulé, pour ne jamais la publier deux fois
@@ -336,13 +371,15 @@ async function dejaPostee(id, k){
 // Texte changé après le oui : l'envoi programmé prend le nouveau texte
 async function renouveler(r){
   const l = envoisDe(r.id).filter(e => e.statut === "valide"); if (!l.length) return; let rate = false;
-  for (const e of l) try { if (await window.envois.regler(e.id, "annuler") !== "ok" || await window.envois.regler(e.id, "autoriser", r.titreYoutube, r.description) !== "ok") rate = true; } catch { rate = true; }
+  for (const e of l) try { if (await window.envois.regler(e.id, "annuler") !== "ok" || await window.envois.regler(e.id, "autoriser", r.titreYoutube, texteEnvoi(r)) !== "ok") rate = true; } catch { rate = true; }
   await lireEnvois(); if (rate) dire("Texte enregistré ici, mais l'envoi automatique n'a peut-être pas été mis à jour. Vérifie son état.");
 }
 function remplirEnvois({ r, q }){
   const l = envoisDe(r.id); q.env.hidden = !l.length; if (!l.length) return;
   const libres = l.filter(e => !poste(r)[e.reseau]), attente = libres.filter(e => e.statut === "attente"), rates = libres.filter(e => e.statut === "erreur"), prevus = l.filter(e => e.statut === "valide");
   const lignes = l.map(e => { const s = etatEnvoi(e), main = poste(r)[e.reseau] && e.statut !== "fait"; return el("p", {}, el("b", { textContent: nomRes(e.reseau) + " : " }), el("span", { className: main ? "" : s.c, textContent: main ? "postée à la main" : s.t }), ...(e.lien && s.g === "parti" && /^https:\/\/(www\.)?(youtube|instagram)\.com\//.test(e.lien) ? [" ", el("a", { href: e.lien, target: "_blank", rel: "noopener", textContent: "Voir" })] : [])); });
+  if (SON[r.id] && l.some(e => e.statut !== "fait")){ const v = voulue(r), m = l.find(e => e.musique)?.musique;
+    lignes.unshift(el("p", { className: v.ailleurs ? "non" : "", textContent: v.ailleurs ? "Ta musique n'est pas encore arrivée : ouvre l'atelier son là où tu l'as mise, elle suivra toute seule." : !sons ? "Je vérifie si tu as mis une musique…" : v.type === "base" ? "Version de base, sans musique ajoutée" : `${aJour(r) ? "♪ Ta version avec" : "♪ Ta version arrivera quand tu autorises, avec"} « ${joli(m && aJour(r) ? m : v.nom)} »` })); if (v.ailleurs) attente.length = 0; }
   const boutons = [];
   if (attente.length) boutons.push(bouton("Autoriser l'envoi", b => reglerEnvois(b, attente, "autoriser", r), "b go"));
   if (rates.length) boutons.push(bouton("Réessayer", b => reglerEnvois(b, rates, "autoriser", r), "b go"));
@@ -362,7 +399,8 @@ function dessinerEnvois(liste){
     return b;
   }))));
 }
-setInterval(lireEnvois, 60000); addEventListener("visibilitychange", lireEnvois); addEventListener("pageshow", lireEnvois);
+const suivreEnvois = async () => { if (await lireEnvois()) synchroniserVersions(); };
+setInterval(() => sons ? lireEnvois() : suivreEnvois(), 60000); addEventListener("visibilitychange", suivreEnvois); addEventListener("pageshow", suivreEnvois);
 let plan = {};
 function dessiner(){
   const miens = reels.filter(duCompte), vrais = miens.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels); dessinerComptes(); dessinerAgenda(miens); dessinerEnvois(miens);
@@ -431,7 +469,7 @@ hot?.ready ? hot.ready(reprendre) : reprendre(hot?.data);
   col = db.collection("reels"); colI = db.collection("idees");
   const lent = setTimeout(() => dire("Ça met du temps à arriver…"), 10000);
   const docs = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-  col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); if (/^#spl-/.test(location.hash)) replacer = false; reprendrePlace(); allerFiche(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
+  let premier = true; col.onSnapshot(s => { clearTimeout(lent); reels = docs(s); if (premier){ premier = false; suivreEnvois(); } dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); if (/^#spl-/.test(location.hash)) replacer = false; reprendrePlace(); allerFiche(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
   colI.onSnapshot(s => dessinerIdees(docs(s).sort((a, b) => (a.rang || 0) - (b.rang || 0))), () => {});
 })();
 }

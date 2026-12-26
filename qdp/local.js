@@ -72,7 +72,13 @@ async function retrouver(){
 }
 // Envois automatiques (table qdp_publications) : l'appli lit leur état et transmet le oui ou le non d'Axoo, avec le même jeton
 const demander = async (nom, corps) => { const r = await fetch(RANGER.replace("qdp_ranger", nom), { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ p_jeton: jeton, ...corps }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); };
-window.envois = { lire: async () => { await ouvert; return demander("qdp_suivi"); }, regler: (id, action, titre, texte) => demander("qdp_suivi_regler", { p_id: id, p_action: action, p_titre: titre, p_texte: texte }) };
+window.envois = { lire: async () => { await ouvert; return demander("qdp_suivi"); }, regler: (id, action, titre, texte, heure) => demander("qdp_suivi_regler", { p_id: id, p_action: action, p_titre: titre, p_texte: texte, ...(heure ? { p_heure: heure } : {}) }),
+  // Splitlings : la musique d'Axoo, copiée par l'atelier son dans son espace fermé, est ouverte ici puis remise à l'outil d'envoi
+  sons: async () => { await ouvert; nuage ??= await (await import("./nuage.js")).connexion(oct(lire("qdp-cle"))); return nuage.listerMix(); },
+  ouvrirSon: async f => new Blob([await nuage.prendre(f)], { type: "audio/mp4" }),
+  preparer: async corps => { const r = await fetch(MONTER, { method: "POST", headers: { apikey: ACCES, "Content-Type": "application/json" }, body: JSON.stringify({ jeton, ...corps }), signal: AbortSignal.timeout(60000) }); if (!r.ok) throw Error(await r.text()); return r.json(); },
+  deposer: async (lien, blob) => { const r = await fetch(lien, { method: "PUT", headers: { "Content-Type": blob.type }, body: blob, signal: AbortSignal.timeout(600000) }); if (!r.ok) throw Error("dépôt " + r.status); } };
+let nuage; const MONTER = RANGER.replace(/rest.*/, "functions/v1/qdp-monter");
 const synchroniser = async () => { await retrouver(); await toutEnvoyer(); };
 const envoyerBientot = () => { clearTimeout(retard); retard = setTimeout(toutEnvoyer, 1500); };
 const ouvrirOctets = (b, k = cle) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
