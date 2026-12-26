@@ -28,11 +28,11 @@ async function envoyer(){
     if (r.ok && await r.json() === true) ecrire("qdp-envoye", t);
   } catch {} finally { envoi = false; }
 }
-// Les coches de Splitlings partent aussi à part, fermées avec la clé de Splitlings : Claude sait ce qui est posté sans avoir le code d'Axoo
+// Les coches de Splitlings et de Remonte partent aussi à part, fermées avec la clé de Splitlings : Claude sait ce qui est posté sans avoir le code d'Axoo
 let envoi2 = false;
 async function envoyerSplit(){
   if (!jeton || !cle2 || envoi2) return;
-  const t = JSON.stringify(Object.fromEntries(Object.entries(modifs).filter(([k]) => k.startsWith("reels/spl-")))); if (lire("qdp-envoye2") === t) return;
+  const t = JSON.stringify(Object.fromEntries(Object.entries(modifs).filter(([k]) => /^reels\/(spl|rem)-/.test(k)))); if (lire("qdp-envoye2") === t) return;
   envoi2 = true;
   try {
     let a = lire("qdp-appareil"); if (!a) return;
