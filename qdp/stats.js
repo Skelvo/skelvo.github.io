@@ -27,7 +27,7 @@ function calculer(d, k){
   const series = {}; for (const c in s){ let t = 0; series[c] = jours.map(j => ({ jour: s[c][j]?.v || 0, estime: !!s[c][j]?.estime, total: t += s[c][j]?.v || 0 })); }
   return { jours, series };
 }
-// Dernier total connu, par chaîne et par plateforme. YouTube est relu toutes les heures ; une plateforme sans chiffre reste absente, jamais zéro.
+// Dernier total connu, par chaîne et par plateforme. YouTube et Instagram sont relus toutes les 10 minutes ; une plateforme sans chiffre reste absente, jamais zéro.
 function plateformes(d){
   const t = {}; for (const c in CH){ const id = CH[c][0], y = d.releves.filter(x => x.c === id).at(-1); t[c] = {};
     if (y) t[c].youtube = { vues: calculer(d, "vues").series[c]?.at(-1)?.total ?? y.vues, le: d.maj, abonnes: d.abonnes?.[id] };
@@ -114,7 +114,7 @@ function dessiner(){
     el("div", { className: "segs" }, choix("Affichage", "mode", [["total", "Au total"], ["jour", "Par jour"]]), choix("Mesure", "mesure", [["vues", "Vues"], ["likes", "J'aime"]]), ...(long ? [choix("Période", "duree", [[7, "7 jours"], [30, "30 jours"], [0, "Tout"]])] : [])),
     cadre, el("p", { className: "note", textContent: ["Glisse ton doigt sur la courbe pour voir un jour.", ...note].join(" ") }),
     det, el("h2", { textContent: "Les plus vues" }), choix("Plateforme", "ou", [["tout", "Toutes"], ...Object.entries(PF)]), liste,
-    el("p", { className: "note", textContent: `${lister(directs)} se ${directs.length > 1 ? "mettent" : "met"} à jour toutes les heures${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. ${captures.length ? `${lister(captures)} ${captures.length > 1 ? "viennent" : "vient"} de tes captures : ça bouge quand tu en envoies de nouvelles. ` : ""}La courbe, c'est YouTube seulement. « ≈ » veut dire arrondi.` }));
+    el("p", { className: "note", textContent: `${lister(directs)} se ${directs.length > 1 ? "mettent" : "met"} à jour toutes les 10 minutes${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. ${captures.length ? `${lister(captures)} ${captures.length > 1 ? "viennent" : "vient"} de tes captures : ça bouge quand tu en envoies de nouvelles. ` : ""}La courbe, c'est YouTube seulement. « ≈ » veut dire arrondi.` }));
 }
 async function lire(){
   if (enCours || !boite || boite.hidden || document.hidden || Date.now() - lu < 5 * 60000) return; enCours = true;
