@@ -1,5 +1,5 @@
 // Page « Stats » de l'appli : le total des trois plateformes, chaque profil par plateforme, puis YouTube jour par jour.
-// Instagram est lu tout seul une fois le compte relié. Sinon, et pour TikTok, ce sont les captures d'Axoo (table qdp_captures) : la date du relevé est toujours affichée.
+// Instagram est lu tout seul, TikTok aussi mais par Buffer, qui ne donne un nouveau chiffre qu'environ une fois par jour. À défaut, ce sont les captures d'Axoo (table qdp_captures). La date du relevé est toujours affichée.
 // Chiffres bruts lus par window.envois.stats() (fonction Supabase qdp_courbes). Rien n'est inventé : un jour que YouTube
 // n'a pas encore séparé est une moyenne, montrée comme telle, et remplacée toute seule par le vrai chiffre.
 {
@@ -27,7 +27,7 @@ function calculer(d, k){
   const series = {}; for (const c in s){ let t = 0; series[c] = jours.map(j => ({ jour: s[c][j]?.v || 0, estime: !!s[c][j]?.estime, total: t += s[c][j]?.v || 0 })); }
   return { jours, series };
 }
-// Dernier total connu, par chaîne et par plateforme. YouTube et Instagram sont relus toutes les 10 minutes ; une plateforme sans chiffre reste absente, jamais zéro.
+// Dernier total connu, par chaîne et par plateforme. YouTube et Instagram sont relus toutes les 10 minutes, TikTok environ une fois par jour ; une plateforme sans chiffre reste absente, jamais zéro.
 function plateformes(d){
   const t = {}; for (const c in CH){ const id = CH[c][0], y = d.releves.filter(x => x.c === id).at(-1); t[c] = {};
     if (y) t[c].youtube = { vues: calculer(d, "vues").series[c]?.at(-1)?.total ?? y.vues, le: d.maj, abonnes: d.abonnes?.[id] };
@@ -59,7 +59,7 @@ function dessiner(){
   const barre = l => { const b = el("div", { className: "part", ariaHidden: "true" }); for (const r of reseaux) if (l[r]?.vues){ const i = el("i", { className: r }); i.style.flexGrow = l[r].vues; b.append(i); } return b; };
   const detail = (l, date) => el("div", { className: "pfs" }, ...reseaux.map(r => { const x = l[r]; return el("div", {}, el("span", { className: "pf" }, el("i", { className: r }), PF[r]), el("b", { textContent: x ? (x.arrondi ? "≈ " : "") + nb(x.vues) : "?" }), el("small", { textContent: !x ? "pas de chiffre" : date ? r === "youtube" || !x.main ? "relevé " + moment(x.le, true) : "capture " + moment(x.le).slice(3) : x.abonnes == null ? "" : x.abonnes + (x.abonnes > 1 ? " abonnés" : " abonné") })); }));
   const reunir = {}; for (const r of reseaux){ const l = lesCh.map(c => T[c][r]).filter(Boolean); if (l.length) reunir[r] = { vues: somme(l), arrondi: l.some(x => x.arrondi), main: l.some(x => x.main), le: l.map(x => x.le).sort()[0], abonnes: seul ? l[0].abonnes : null }; }
-  const captures = reseaux.filter(r => reunir[r]?.main), directs = reseaux.filter(r => r === "youtube" || reunir[r] && !reunir[r].main), lister = l => l.map(r => PF[r]).join(" et ");
+  const captures = reseaux.filter(r => reunir[r]?.main), directs = reseaux.filter(r => r === "youtube" || r !== "tiktok" && reunir[r] && !reunir[r].main), lent = reunir.tiktok && !reunir.tiktok.main, lister = l => l.map(r => PF[r]).join(" et ");
   const toutes = Object.values(reunir), manque = reseaux.filter(r => !reunir[r]);
   // Les vues venues de la pub restent dans le total, mais on dit toujours ce qu'il vaut sans elles (demande d'Axoo du 27 décembre 2026)
   const sansPub = l => { const p = l.reduce((a, x) => a + (x.pub || 0), 0); return p ? [el("small", { className: "pub", textContent: `${env(l)}${nb(somme(l) - p)} sans la vidéo en pub` })] : []; };
@@ -114,7 +114,7 @@ function dessiner(){
     el("div", { className: "segs" }, choix("Affichage", "mode", [["total", "Au total"], ["jour", "Par jour"]]), choix("Mesure", "mesure", [["vues", "Vues"], ["likes", "J'aime"]]), ...(long ? [choix("Période", "duree", [[7, "7 jours"], [30, "30 jours"], [0, "Tout"]])] : [])),
     cadre, el("p", { className: "note", textContent: ["Glisse ton doigt sur la courbe pour voir un jour.", ...note].join(" ") }),
     det, el("h2", { textContent: "Les plus vues" }), choix("Plateforme", "ou", [["tout", "Toutes"], ...Object.entries(PF)]), liste,
-    el("p", { className: "note", textContent: `${lister(directs)} se ${directs.length > 1 ? "mettent" : "met"} à jour toutes les 10 minutes${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. ${captures.length ? `${lister(captures)} ${captures.length > 1 ? "viennent" : "vient"} de tes captures : ça bouge quand tu en envoies de nouvelles. ` : ""}La courbe, c'est YouTube seulement. « ≈ » veut dire arrondi.` }));
+    el("p", { className: "note", textContent: `${lister(directs)} se ${directs.length > 1 ? "mettent" : "met"} à jour toutes les 10 minutes${rate ? " (pas de connexion, ce sont les derniers chiffres reçus)" : ""}. ${lent ? "TikTok ne donne ses chiffres qu'environ une fois par jour. " : ""}${captures.length ? `${lister(captures)} ${captures.length > 1 ? "viennent" : "vient"} de tes captures : ça bouge quand tu en envoies de nouvelles. ` : ""}La courbe, c'est YouTube seulement. « ≈ » veut dire arrondi.` }));
 }
 async function lire(){
   if (enCours || !boite || boite.hidden || document.hidden || Date.now() - lu < 5 * 60000) return; enCours = true;
