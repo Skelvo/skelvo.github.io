@@ -98,8 +98,8 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #stats h2{font-size:22px;margin-top:8px}.top{list-style:none;margin:0;padding:0;display:grid;gap:4px}.top li>*{display:grid;grid-template-columns:22px 1fr max-content;gap:10px;align-items:center;min-height:52px;color:inherit;text-decoration:none}.top .ti{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .ba{display:block;height:8px;margin-top:5px}.top i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--co)}.top b{font-weight:800}
 #stats .ag{margin:0}#stats table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums;font-size:14px}#stats th,#stats td{text-align:right;padding:8px 0;border-top:1.5px solid var(--line);font-weight:600}#stats th:first-child{text-align:left}#stats thead th{color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.trace .co:not(.es){animation:trace .9s ease-out}@keyframes trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.trace .es{animation:venir .5s .7s both}@keyframes venir{from{opacity:0}}}
-</style>
-<script>window.QDP_APPLI="6468e93b9230"</script>
+.jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
+<script>window.QDP_APPLI="7afed464bd98"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -169,6 +169,7 @@ function programme(liste){
   for (const r of vrais) if (cale(r) && !dates(r).length) plan[r.id] = cale(r);   // un envoi autorisé garde son jour
   return plan;
 }
+const titresJour = {}, jourPoste = r => RES.map(([k]) => poste(r)[k]).filter(Boolean).sort().at(-1) || "";
 const nFait = r => RES.filter(([k]) => poste(r)[k]).length;
 
 async function ecrire(id, champs){
@@ -447,6 +448,12 @@ function dessiner(){
   if (filtre === "reste"){
     const cle = r => plan[r.id] ? plan[r.id] + String(heureDe(r)).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
     vus.sort((a, b) => cle(a) < cle(b) ? -1 : 1).forEach(carte);
+  } else if (filtre === "fait"){
+    // « Postés » : la dernière postée en premier, rangée par jour (Axoo ne retrouvait pas celles du jour, 27 décembre 2026)
+    const quand = r => { const q = r.quand || {}; return Date.parse(q.instagram || q.youtube || q.tiktok) || 0; }; let avant = "";
+    for (const r of vus.sort((a, b) => jourPoste(a) === jourPoste(b) ? quand(b) - quand(a) || (b.numero || 0) - (a.numero || 0) : jourPoste(a) < jourPoste(b) ? 1 : -1)){
+      const j = jourPoste(r); if (j !== avant){ avant = j; const t = titresJour[j] ??= el("h3", { className: "jourposte" }); t.textContent = jourDit(j); ordre.push(t); } carte(r);
+    }
   } else vus.sort((a, b) => (b.numero || 0) - (a.numero || 0)).forEach(carte);
   const L = $("list"); montrerPage(); if (!ordre.length) return L.replaceChildren(el("p", { textContent: reels.length ? "Rien ici pour l'instant." : "" }));
   if (ordre.length !== L.children.length || ordre.some((e, i) => e !== L.children[i])) L.replaceChildren(...ordre);
