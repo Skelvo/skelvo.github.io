@@ -99,7 +99,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #stats .ag{margin:0}#stats table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums;font-size:14px}#stats th,#stats td{text-align:right;padding:8px 0;border-top:1.5px solid var(--line);font-weight:600}#stats th:first-child{text-align:left}#stats thead th{color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.trace .co:not(.es){animation:trace .9s ease-out}@keyframes trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.trace .es{animation:venir .5s .7s both}@keyframes venir{from{opacity:0}}}
 </style>
-<script>window.QDP_APPLI="c3f25daa99f6"</script>
+<script>window.QDP_APPLI="6468e93b9230"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -439,7 +439,9 @@ let plan = {};
 function dessiner(){
   const miens = reels.filter(duCompte), vrais = miens.filter(r => !r.ancienne && !r.aVenir); plan = programme(reels); dessinerComptes(); dessinerAgenda(miens); dessinerEnvois(miens);
   document.querySelector('[data-f="vieux"]').hidden = !miens.some(r => r.ancienne);
-  $("nb").replaceChildren(...[[vrais.length, "vidéos"], ...RES.map(([k, nom]) => [vrais.filter(r => poste(r)[k]).length, nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
+  // Dans « À poster », les compteurs disent ce qui reste (demande d'Axoo du 27 décembre 2026), sans la série abandonnée ; ailleurs, le total et ce qui est posté
+  const reste = filtre === "reste", comptees = reste ? vrais.filter(r => nFait(r) < RES.length && !(ABANDON.test(r.id) && !nFait(r))) : vrais;
+  $("nb").replaceChildren(...[[comptees.length, reste ? "à poster" : "vidéos"], ...RES.map(([k, nom]) => [comptees.filter(r => !poste(r)[k] === reste).length, nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
   const vus = miens.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === RES.length) === (filtre === "fait")));
   const ordre = [], carte = r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); ordre.push(c.e); };
   if (filtre === "reste"){
