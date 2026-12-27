@@ -99,7 +99,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #stats .ag{margin:0}#stats table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums;font-size:14px}#stats th,#stats td{text-align:right;padding:8px 0;border-top:1.5px solid var(--line);font-weight:600}#stats th:first-child{text-align:left}#stats thead th{color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.trace .co:not(.es){animation:trace .9s ease-out}@keyframes trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.trace .es{animation:venir .5s .7s both}@keyframes venir{from{opacity:0}}}
 </style>
-<script>window.QDP_APPLI="e05797fb9e6a"</script>
+<script>window.QDP_APPLI="c3f25daa99f6"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -411,7 +411,7 @@ async function renouveler(r){
 function remplirEnvois({ r, q }){
   const l = ABANDON.test(r.id) && !nFait(r) ? [] : envoisDe(r.id); q.env.hidden = !l.length; if (!l.length) return;
   const libres = l.filter(e => !poste(r)[e.reseau]), attente = libres.filter(e => e.statut === "attente"), rates = libres.filter(e => e.statut === "erreur"), prevus = l.filter(e => e.statut === "valide");
-  const lignes = l.map(e => { const s = etatEnvoi(e), main = poste(r)[e.reseau] && e.statut !== "fait"; return el("p", {}, el("b", { textContent: nomRes(e.reseau) + " : " }), el("span", { className: main ? "" : s.c, textContent: main ? "postée à la main" : s.t }), ...(e.lien && s.g === "parti" && /^https:\/\/(www\.)?(youtube|instagram)\.com\//.test(e.lien) ? [" ", el("a", { href: e.lien, target: "_blank", rel: "noopener", textContent: "Voir" })] : [])); });
+  const lignes = l.map(e => { const s = etatEnvoi(e), main = poste(r)[e.reseau] && e.statut !== "fait"; return el("p", {}, el("b", { textContent: nomRes(e.reseau) + " : " }), el("span", { className: main ? "" : s.c, textContent: main ? "postée à la main" : s.t }), ...(e.lien && s.g === "parti" && /^https:\/\/(www\.)?(youtube|instagram|tiktok)\.com\//.test(e.lien) ? [" ", el("a", { href: e.lien, target: "_blank", rel: "noopener", textContent: "Voir" })] : [])); });
   if (SON[r.id] && l.some(e => e.statut !== "fait")){ const v = voulue(r), m = l.find(e => e.musique)?.musique;
     lignes.unshift(el("p", { className: v.ailleurs ? "non" : "", textContent: v.ailleurs ? "Ta musique n'est pas encore arrivée : ouvre l'atelier son là où tu l'as mise, elle suivra toute seule." : !sons ? "Je vérifie si tu as mis une musique…" : v.type === "base" ? "Version de base, sans musique ajoutée" : `${aJour(r) ? "♪ Ta version avec" : "♪ Ta version arrivera quand tu autorises, avec"} « ${joli(m && aJour(r) ? m : v.nom)} »` })); if (v.ailleurs) attente.length = 0; }
   const boutons = [];
@@ -428,7 +428,7 @@ function dessinerEnvois(liste){
   const n = g => par[g]?.length || 0; $("envois").hidden = !envois.length || filtre !== "reste";
   $("tenvois").textContent = "Envois automatiques" + (n("rate") ? " : " + n("rate") + (n("rate") > 1 ? " problèmes" : " problème") : n("prevu") ? " : " + n("prevu") + (n("prevu") > 1 ? " programmés" : " programmé") : ""); $("tenvois").className = n("rate") ? "non" : "";
   $("lenvois").replaceChildren(...groupes.filter(([g]) => n(g)).map(([g, nom]) => el("div", {}, el("h3", { textContent: `${nom} (${n(g)})` }), ...(g === "parti" ? par[g].sort((a, b) => a.h < b.h ? 1 : -1).slice(0, 15) : par[g].sort((a, b) => a.h < b.h ? -1 : 1)).map(({ r, etats }) => {
-    const memes = etats.every(s => s.t === etats[0].t), b = el("button", { type: "button" }, logo(compte(r)), el("span", {}, r.titre, ...(memes ? [el("span", { className: etats[0].c, textContent: etats.map(s => nomRes(s.e.reseau)).join(" et ") + " : " + etats[0].t })] : etats.map(s => el("span", { className: s.c, textContent: nomRes(s.e.reseau) + " : " + s.t })))));
+    const memes = etats.every(s => s.t === etats[0].t), b = el("button", { type: "button" }, logo(compte(r)), el("span", {}, r.titre, ...(memes ? [el("span", { className: etats[0].c, textContent: etats.map(s => nomRes(s.e.reseau)).join(", ").replace(/, ([^,]*)$/, " et $1") + " : " + etats[0].t })] : etats.map(s => el("span", { className: s.c, textContent: nomRes(s.e.reseau) + " : " + s.t })))));
     b.onclick = () => { const f = nFait(r) === RES.length ? "fait" : "reste"; if (filtre !== f) document.querySelector(`[data-f="${f}"]`).click(); cartes[r.id]?.e.scrollIntoView({ block: "start" }); };
     return b;
   }))));
