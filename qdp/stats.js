@@ -3,7 +3,7 @@
 // Chiffres bruts lus par window.envois.stats() (fonction Supabase qdp_courbes). Rien n'est inventé : un jour que YouTube
 // n'a pas encore séparé est une moyenne, montrée comme telle, et remplacée toute seule par le vrai chiffre.
 {
-const CH = { qdp: ["qdpdaily", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"], versio: ["versio", "Versio", "versio.jpg"] };
+const CH = { qdp: ["qdpdaily", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"], versio: ["versio", "Versio", "versio.jpg"], pompon: ["pompon", "Pompon", "pompon.jpg"] };
 const PF = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
 const jourPlus = (j, n) => { const d = new Date(j + "T12:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const ecart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -54,7 +54,7 @@ function dessiner(){
   if (!tout.jours.length) return boite.replaceChildren(el("p", { textContent: "Pas encore de chiffres." }));
   // Un compte tout neuf n'apparaît dans « Tous » qu'avec son premier chiffre
   const aDesChiffres = c => [...data.releves, ...(data.autres?.totaux || [])].some(x => x.c === CH[c][0]);
-  if (compte !== "tous" && !aDesChiffres(compte)) return boite.replaceChildren(el("p", { textContent: `Pas encore de chiffres pour ${CH[compte][1]} : le compte n'est pas encore relié aux stats.` }));
+  if (compte !== "tous" && !aDesChiffres(compte)) return boite.replaceChildren(el("p", { textContent: `Pas encore de chiffres pour ${CH[compte][1]} : ils arriveront avec la première vidéo en ligne.` }));
   const d = long && reglage.duree ? Math.max(0, tout.jours.length - reglage.duree) : 0, jours = tout.jours.slice(d);
   const lesCh = Object.keys(CH).filter(c => compte === "tous" ? aDesChiffres(c) : c === compte), S = Object.fromEntries(lesCh.map(c => [c, tout.series[c].slice(d)])), m = reglage.mode, fin = jours.length - 1, seul = lesCh.length === 1;
   // En haut, le global : toutes les plateformes réunies, puis chaque profil
