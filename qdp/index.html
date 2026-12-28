@@ -85,8 +85,8 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #ecran video{display:block;width:100%;height:100%;object-fit:contain;background:#010e16}
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
-#stats{--qdp:light-dark(#1a5fb4,#2874d0);--splitlings:light-dark(#d65fc8,#d76cc9);--remonte:light-dark(#e0421f,#e2502f);display:grid;gap:16px;padding-bottom:48px}#stats p{margin:0}
-#stats .qdp{--co:var(--qdp)}#stats .splitlings{--co:var(--splitlings)}#stats .remonte{--co:var(--remonte)}
+#stats{--qdp:light-dark(#1a5fb4,#2874d0);--splitlings:light-dark(#d65fc8,#d76cc9);--remonte:light-dark(#e0421f,#e2502f);--versio:light-dark(#6d3fc4,#9b78ea);display:grid;gap:16px;padding-bottom:48px}#stats p{margin:0}
+#stats .qdp{--co:var(--qdp)}#stats .splitlings{--co:var(--splitlings)}#stats .remonte{--co:var(--remonte)}#stats .versio{--co:var(--versio)}
 #stats .le,#stats .note{color:var(--soft);font-size:14px}#stats .le{font-weight:700}.pstats #filtres,.pstats #nb,.pstats #agenda,.pstats #envois,.pstats #list,.pstats #boiteidees{display:none}.pstats .cpt{margin-bottom:20px}.pstats .ban{height:clamp(130px,20vw,240px)}
 .bas{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:center;gap:8px;padding:6px 16px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1.5px solid var(--line)}.bas button{flex:1;max-width:220px;min-height:50px;border:0;border-radius:16px;background:none;color:var(--soft);font-weight:700;font-size:13px;line-height:1.2;display:grid;justify-items:center;align-content:center;gap:2px}.bas svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.bas button[aria-current]{background:var(--btn);color:var(--btnt)}.ferme .bas{display:none}.avecbas main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.avecbas .neuf{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 #stats{--pf1:light-dark(#053657,#fdefdf);--pf2:light-dark(#3f86aa,#6fb3d4);--pf3:light-dark(#a3c4d4,#2f6c8f)}#stats i.youtube{background:var(--pf1)}#stats i.tiktok{background:var(--pf2)}#stats i.instagram{background:var(--pf3)}.global,.profil{display:grid;gap:12px}.global p span{font-weight:600}.part{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}.part i{min-width:3px}.pfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pfs>div{display:grid;align-content:start}.pf{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.pf i{width:11px;height:11px;border-radius:3px;flex:none}.pfs b{font-size:clamp(19px,5.6vw,28px);font-weight:800;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}.top i[hidden]{display:none}.global p .pub{display:block;margin-top:2px}.pfs small,.top small,.pub{font-size:13px;color:var(--soft);line-height:1.35}.top small{display:block}.profil{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:14px}.profil .nom{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.profil .nom img{width:30px;height:30px;border-radius:50%}.profil .nom b{margin-left:auto;font-size:24px;font-weight:800;letter-spacing:-.02em}.profil .part{height:10px}.tete b{font-size:22px;font-weight:800}
@@ -98,8 +98,11 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #stats h2{font-size:22px;margin-top:8px}.top{list-style:none;margin:0;padding:0;display:grid;gap:4px}.top li>*{display:grid;grid-template-columns:22px 1fr max-content;gap:10px;align-items:center;min-height:52px;color:inherit;text-decoration:none}.top .ti{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .ba{display:block;height:8px;margin-top:5px}.top i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--co)}.top b{font-weight:800}
 #stats .ag{margin:0}#stats table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums;font-size:14px}#stats th,#stats td{text-align:right;padding:8px 0;border-top:1.5px solid var(--line);font-weight:600}#stats th:first-child{text-align:left}#stats thead th{color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.trace .co:not(.es){animation:trace .9s ease-out}@keyframes trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.trace .es{animation:venir .5s .7s both}@keyframes venir{from{opacity:0}}}
+/* Quatre comptes : « Tous » sur toute la largeur, puis deux par deux ; pareil pour les cartes des stats */
+.cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="7afed464bd98"</script>
+<script>window.QDP_APPLI="25925d414370"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -142,23 +145,23 @@ const poste = r => r.poste || {};
 // un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo, La ville) garde sa date.
 // Série arrêtée par Axoo (Le Frigo, 26 décembre 2026) : rangée dans « Anciennes versions », hors programme et hors envois. Vidéos gardées.
 const ABANDON = /^frigo-/;
-const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19], remonte: ["Montage", 20.5] }, FIN = 21;
+const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19], remonte: ["Montage", 20.5], versio: ["Chanson en images", 18] }, FIN = 21;
 // Splitlings : un style par créneau, donc trois vidéos différentes chaque jour (« style » dans textes.json)
 const STYLES = { musique: ["Musique", 19], bille: ["Une seule bille", 17], jeu: ["Niveau de jeu", 13], detente: ["Détente", 17, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
 // L'heure affichée est celle de l'envoi automatique quand il est autorisé, sinon celle de la série.
-// Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, les autres sur QDP Daily
-const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : "qdp";
+// Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, par « ver- » sur Versio (posté à la main, pour ajouter le son officiel), les autres sur QDP Daily
+const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : "qdp";
 let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
 const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => { const e = envois.find(e => e.video === r.id && ["valide", "fait"].includes(e.statut)), d = e && new Date(e.heure); return d ? d.getHours() + d.getMinutes() / 60 : r.heure || style(r)[1]; }, heureDit = r => { const h = heureDe(r), m = Math.round(h % 1 * 60); return Math.floor(h) + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, logo = c => el("img", { src: COMPTES[c][1], alt: "" });
-const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
+const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
 const cale = r => { const e = envois.find(e => e.video === r.id && (e.statut === "valide" || e.statut === "fait" && new Date(e.heure) > new Date())); return e ? iso(new Date(e.heure)) : ""; };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
-  const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && g !== "remonte" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
-  for (const g of ["vrai", "trois", "split", "remonte", "musique", "bille", "jeu"]){
+  const special = g => new Set(vrais.filter(r => r.date && (serieDe(r) === g || !(g in STYLES) && g !== "split" && g !== "remonte" && g !== "versio" && genre(r) === "vrai")).map(r => dates(r).length ? r.date : r.date < t ? t : r.date));
+  for (const g of ["vrai", "trois", "split", "remonte", "versio", "musique", "bille", "jeu"]){
     const pris = special(g); for (const r of vrais) if (serieDe(r) === g && cale(r)) pris.add(cale(r)); if (g in STYLES){ const n = {}; for (const r of vrais) if (r.date && r.style && (n[r.date] = (n[r.date] || 0) + 1) > 2) pris.add(r.date); }   // trois vidéos déjà calées ce jour-là : on n'en rajoute pas
     const libre = j => { while (pris.has(j)) j = plus(j, 1); return j; };
     const serie = vrais.filter(r => serieDe(r) === g && !r.date && !cale(r)).sort((a, b) => (a.style === "detente") - (b.style === "detente") || (a.numero || 0) - (b.numero || 0));
@@ -317,6 +320,7 @@ function remplir(c){
   for (const [k, i, d] of q.cases){ i.checked = !!poste(r)[k]; d.hidden = !i.checked; if (document.activeElement !== d) d.value = poste(r)[k] || ""; }
   q.yt.textContent = r.titreYoutube || ""; q.desc.textContent = texteDe(r);
   { const c = r.conseil; q.idee.hidden = !r.bpm; q.idee.replaceChildren(...(r.bpm ? [el("b", { textContent: String(r.bpm).replace(".", ",") + " BPM" }), ...(c ? [`. Irait bien avec « ${c.titre} » de ${c.artiste} (${String(c.bpm).replace(".", ",")} BPM). `, el("a", { href: c.lien || "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.titre + " " + c.artiste), target: "_blank", rel: "noopener", textContent: "Écouter" })] : [])] : [])); }
+  if (r.son){ q.son.hidden = false; q.son.textContent = "♪ " + r.son; }   // chanson connue : le son officiel s'ajoute à la main
   if (q.bs){ const m = mienne(r); q.son.hidden = !m; q.son.textContent = m ? "♪ Prête avec « " + joli(m.nom) + " »" + doublon(r) : ""; q.bs.textContent = q.bs.dataset.nom = m ? "Changer de morceau" : "Mettre un morceau"; q.bx.hidden = !m;
     // musique déjà mise, mais la vidéo n'est pas dans cette mémoire : on le dit, pour ne jamais poster la vidéo de base par erreur
     const perdue = !m && r.musiqueMise; q.sansMusique = !!perdue; q.br.hidden = q.bf.hidden = !perdue; q.bv.textContent = q.bv.dataset.nom = perdue ? "Enregistrer sans ma musique" : "Enregistrer la vidéo"; q.bv.classList.toggle("go", !perdue); q.bf.classList.toggle("go", !!perdue);
@@ -426,7 +430,7 @@ function dessinerEnvois(liste){
   for (const r of liste){ if (ABANDON.test(r.id) && !nFait(r)) continue; const l = envoisDe(r.id).filter(e => !poste(r)[e.reseau] || e.statut === "fait"); if (!l.length) continue;
     const etats = l.map(e => ({ e, ...etatEnvoi(e) })), g = groupes.map(x => x[0]).find(g => etats.some(s => s.g === g));
     (par[g] ??= []).push({ r, etats, h: l[0].heure }); }
-  const n = g => par[g]?.length || 0; $("envois").hidden = !envois.length || filtre !== "reste";
+  const n = g => par[g]?.length || 0; $("envois").hidden = !Object.keys(par).length || filtre !== "reste";
   $("tenvois").textContent = "Envois automatiques" + (n("rate") ? " : " + n("rate") + (n("rate") > 1 ? " problèmes" : " problème") : n("prevu") ? " : " + n("prevu") + (n("prevu") > 1 ? " programmés" : " programmé") : ""); $("tenvois").className = n("rate") ? "non" : "";
   $("lenvois").replaceChildren(...groupes.filter(([g]) => n(g)).map(([g, nom]) => el("div", {}, el("h3", { textContent: `${nom} (${n(g)})` }), ...(g === "parti" ? par[g].sort((a, b) => a.h < b.h ? 1 : -1).slice(0, 15) : par[g].sort((a, b) => a.h < b.h ? -1 : 1)).map(({ r, etats }) => {
     const memes = etats.every(s => s.t === etats[0].t), b = el("button", { type: "button" }, logo(compte(r)), el("span", {}, r.titre, ...(memes ? [el("span", { className: etats[0].c, textContent: etats.map(s => nomRes(s.e.reseau)).join(", ").replace(/, ([^,]*)$/, " et $1") + " : " + etats[0].t })] : etats.map(s => el("span", { className: s.c, textContent: nomRes(s.e.reseau) + " : " + s.t })))));

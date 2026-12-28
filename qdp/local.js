@@ -30,7 +30,7 @@ async function envoyer(){
 }
 // Les coches de Splitlings et de Remonte partent aussi à part, fermées avec la clé de Splitlings : Claude sait ce qui est posté sans avoir le code d'Axoo
 // QDP Daily : seulement ce qui est coché « posté » (rappel TikTok), rien d'autre
-const pourClaude = m => Object.fromEntries(Object.entries(m).flatMap(([k, v]) => /^reels\/(spl|rem)-/.test(k) ? [[k, v]] : k.startsWith("reels/") && v?.poste ? [[k, { poste: v.poste }]] : []));
+const pourClaude = m => Object.fromEntries(Object.entries(m).flatMap(([k, v]) => /^reels\/(spl|rem|ver)-/.test(k) ? [[k, v]] : k.startsWith("reels/") && v?.poste ? [[k, { poste: v.poste }]] : []));
 let envoi2 = false;
 async function envoyerSplit(){
   if (!jeton || !cle2 || envoi2) return;

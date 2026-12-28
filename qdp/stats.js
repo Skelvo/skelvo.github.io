@@ -3,7 +3,7 @@
 // Chiffres bruts lus par window.envois.stats() (fonction Supabase qdp_courbes). Rien n'est inventé : un jour que YouTube
 // n'a pas encore séparé est une moyenne, montrée comme telle, et remplacée toute seule par le vrai chiffre.
 {
-const CH = { qdp: ["qdpdaily", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"] };
+const CH = { qdp: ["qdpdaily", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"], versio: ["versio", "Versio", "versio.jpg"] };
 const PF = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
 const jourPlus = (j, n) => { const d = new Date(j + "T12:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const ecart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -52,8 +52,11 @@ function dessiner(){
   if (!data) return boite.replaceChildren(el("p", { textContent: rate ? "Les stats ne se chargent pas. Vérifie ta connexion, je réessaie tout seul." : "Je lis tes stats…" }));
   const k = reglage.mesure, mot = k === "vues" ? "vues" : "j'aime", tout = calculer(data, k), long = tout.jours.length > 8;
   if (!tout.jours.length) return boite.replaceChildren(el("p", { textContent: "Pas encore de chiffres." }));
+  // Un compte tout neuf n'apparaît dans « Tous » qu'avec son premier chiffre
+  const aDesChiffres = c => [...data.releves, ...(data.autres?.totaux || [])].some(x => x.c === CH[c][0]);
+  if (compte !== "tous" && !aDesChiffres(compte)) return boite.replaceChildren(el("p", { textContent: `Pas encore de chiffres pour ${CH[compte][1]}. Ils apparaîtront ici après les premières vidéos.` }));
   const d = long && reglage.duree ? Math.max(0, tout.jours.length - reglage.duree) : 0, jours = tout.jours.slice(d);
-  const lesCh = Object.keys(CH).filter(c => compte === "tous" || c === compte), S = Object.fromEntries(lesCh.map(c => [c, tout.series[c].slice(d)])), m = reglage.mode, fin = jours.length - 1, seul = lesCh.length === 1;
+  const lesCh = Object.keys(CH).filter(c => compte === "tous" ? aDesChiffres(c) : c === compte), S = Object.fromEntries(lesCh.map(c => [c, tout.series[c].slice(d)])), m = reglage.mode, fin = jours.length - 1, seul = lesCh.length === 1;
   // En haut, le global : toutes les plateformes réunies, puis chaque profil
   const T = plateformes(data), reseaux = Object.keys(PF), somme = l => l.reduce((a, x) => a + (x?.vues || 0), 0), env = l => l.some(x => x?.arrondi) ? "≈ " : "", jourMeme = x => x.toDateString() === new Date().toDateString(), moment = (t, heure) => { const x = new Date(t); return heure && jourMeme(x) ? "à " + x.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(/^0(?=\d)/, "").replace(":", " h ") : "du " + court(x.toLocaleDateString("en-CA")); };
   const barre = l => { const b = el("div", { className: "part", ariaHidden: "true" }); for (const r of reseaux) if (l[r]?.vues){ const i = el("i", { className: r }); i.style.flexGrow = l[r].vues; b.append(i); } return b; };
@@ -107,7 +110,7 @@ function dessiner(){
   const liste = el("ol", { className: "top" }, ...vids.map(v => { const c = lesCh.find(c => CH[c][0] === v.c), b = el("i", { className: c }); if (v.pub) b.hidden = true; else b.style.width = Math.max(1, v.vues / top * 100) + "%";
     const t = [el("img", { src: CH[c][2], alt: CH[c][1] }), el("span", {}, el("span", { className: "ti", textContent: v.titre }), ...(ou === "tout" || v.pub ? [el("small", { textContent: PF[v.r] + (v.pub ? ", avec de la pub : hors classement" : "") })] : []), el("span", { className: "ba" }, b)), el("b", { textContent: (v.arrondi ? "≈ " : "") + nb(v.vues) })];
     return el("li", {}, /^https:\/\/www\.(youtube\.com\/shorts\/[\w-]+|instagram\.com\/reel\/[\w-]+\/|tiktok\.com\/@[\w.]+\/video\/\d+)$/.test(v.lien || "") ? el("a", { href: v.lien, target: "_blank", rel: "noopener" }, ...t) : el("div", {}, ...t)); }));
-  const tab = el("table", {}, el("thead", {}, el("tr", {}, el("th", { textContent: "Jour" }), ...lesCh.map(c => el("th", { textContent: CH[c][1] })))), el("tbody", {}, ...pts.toReversed().map(i => el("tr", {}, el("th", { textContent: court(jours[i]) }), ...lesCh.map(c => el("td", { textContent: (S[c][i].estime ? "≈ " : "") + nb(S[c][i].jour) }))))));
+  const tab = el("table", {}, el("thead", {}, el("tr", {}, el("th", { textContent: "Jour" }), ...lesCh.map(c => el("th", {}, lesCh.length > 3 ? el("img", { src: CH[c][2], alt: CH[c][1] }) : CH[c][1])))), el("tbody", {}, ...pts.toReversed().map(i => el("tr", {}, el("th", { textContent: court(jours[i]) }), ...lesCh.map(c => el("td", { textContent: (S[c][i].estime ? "≈ " : "") + nb(S[c][i].jour) }))))));
   const ouvert = boite.querySelector("details")?.open, det = el("details", { className: "ag" }, el("summary", { textContent: `Les ${mot} de chaque jour` }), tab); det.open = !!ouvert;
   const cadre = el("div", { className: "cadre" }); cadre.append(s);
   boite.replaceChildren(global, ...profils, el("h2", { textContent: "YouTube, jour par jour" }), el("div", { className: "tete" }, date, el("p", {}, gros, sous)), el("div", { className: "chs" }, ...cartes.map(x => x.e)),
