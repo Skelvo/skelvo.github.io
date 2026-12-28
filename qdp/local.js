@@ -47,9 +47,10 @@ const toutEnvoyer = async () => { await envoyer(); await envoyerSplit(); };
 // Les coches se retrouvent partout (Safari, écran d'accueil, autre téléphone, mémoire vidée) : on relit la copie en ligne et on complète.
 // _q garde l'heure de chaque champ changé : en cas de désaccord, le plus récent gagne ; sans heure, une coche présente gagne sur une absente.
 const plat = v => { const p = {}; for (const [c, x] of Object.entries(v || {})) if (c !== "_q"){ if (c === "poste" || c === "quand") for (const [r, y] of Object.entries(x || {})) p[c + "." + r] = y; else p[c] = x; } return p; };
-function dater(avant, v){
-  if (!v) return v; const a = plat(avant), n = plat(v), q = { ...avant?._q }, t = new Date().toISOString();
-  for (const c in n) if (JSON.stringify(a[c]) !== JSON.stringify(n[c])) q[c] = t; return { ...v, _q: q };
+// Un champ qui reste vide n'est pas un changement : sans ça, l'envoi automatique qui coche YouTube effaçait la coche TikTok faite sur un autre appareil
+function dater(avant, v, depart){
+  if (!v) return v; const a = { ...plat(depart), ...plat(avant) }, n = plat(v), q = { ...avant?._q }, t = new Date().toISOString();
+  for (const c in n) if (JSON.stringify(a[c] ?? "") !== JSON.stringify(n[c] ?? "")) q[c] = t; return { ...v, _q: q };
 }
 function reunir(ici, la){
   if (ici === null || la === null) return null; if (!ici || !la) return ici || la;
@@ -107,7 +108,7 @@ window.fichier = async (u, suivi) => {
 const adresses = v => { const n = { ...v }; for (const c of ["video", "mini"]) { const f = noms[v[c]] || noms2[v[c]]; if (f) n[c] = v[c].replace(/[^/]+(?=\.\w+$)/, f.replace(".bin", "")); } return n; };
 // modifs : { "reels/id": champs changés } ou null si retiré
 const tout = () => { const t = {}; for (const k of new Set([...Object.keys(base), ...Object.keys(modifs)])) if (modifs[k] !== null && (base[k] || /\/\d{13}$/.test(k))) t[k] = adresses({ ...base[k], ...modifs[k] }); return t; };
-const poser = (k, v) => { const avant = modifs[k]; modifs[k] = dater(avant, v); try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
+const poser = (k, v) => { const avant = modifs[k]; modifs[k] = dater(avant, v, base[k]); try { ecrire("qdp-modifs", modifs); } catch (e) { modifs[k] = avant; throw e; } envoyerBientot(); abonnes.forEach(f => f()); };
 const collection = c => ({
   doc: i => ({ update: async v => poser(c + "/" + i, { ...modifs[c + "/" + i], ...v }), delete: async () => poser(c + "/" + i, null) }),
   add: async v => poser(c + "/" + Date.now(), v),
