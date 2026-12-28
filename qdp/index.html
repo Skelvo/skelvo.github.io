@@ -86,8 +86,8 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 #ecran video{display:block;width:100%;height:100%;object-fit:contain;background:#010e16}
 #lecteur div+div{display:flex;gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
 #lecteur button{flex:1;min-height:50px;border:0;border-radius:25px;background:#fdefdf;color:#053657;font-weight:700}
-#stats{--qdp:light-dark(#1a5fb4,#2874d0);--splitlings:light-dark(#d65fc8,#d76cc9);--remonte:light-dark(#e0421f,#e2502f);--versio:light-dark(#6d3fc4,#9b78ea);--pompon:light-dark(#0b7d72,#35ab9d);display:grid;gap:16px;padding-bottom:48px}#stats p{margin:0}
-#stats .qdp{--co:var(--qdp)}#stats .splitlings{--co:var(--splitlings)}#stats .remonte{--co:var(--remonte)}#stats .versio{--co:var(--versio)}#stats .pompon{--co:var(--pompon)}
+#stats{--qdp:light-dark(#1a5fb4,#2874d0);--splitlings:light-dark(#d65fc8,#d76cc9);--remonte:light-dark(#e0421f,#e2502f);--versio:light-dark(#6d3fc4,#9b78ea);--pompon:light-dark(#0b7d72,#35ab9d);--cavale:light-dark(#8f6a00,#c79a1e);display:grid;gap:16px;padding-bottom:48px}#stats p{margin:0}
+#stats .qdp{--co:var(--qdp)}#stats .splitlings{--co:var(--splitlings)}#stats .remonte{--co:var(--remonte)}#stats .versio{--co:var(--versio)}#stats .pompon{--co:var(--pompon)}#stats .cavale{--co:var(--cavale)}
 #stats .le,#stats .note{color:var(--soft);font-size:14px}#stats .le{font-weight:700}.pstats #filtres,.pstats #nb,.pstats #agenda,.pstats #envois,.pstats #list,.pstats #boiteidees{display:none}.pstats .cpt{margin-bottom:20px}.pstats .ban{height:clamp(130px,20vw,240px)}
 .bas{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:center;gap:8px;padding:6px 16px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1.5px solid var(--line)}.bas button{flex:1;max-width:220px;min-height:50px;border:0;border-radius:16px;background:none;color:var(--soft);font-weight:700;font-size:13px;line-height:1.2;display:grid;justify-items:center;align-content:center;gap:2px}.bas svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.bas button[aria-current]{background:var(--btn);color:var(--btnt)}.ferme .bas{display:none}.avecbas main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.avecbas .neuf{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 #stats{--pf1:light-dark(#053657,#fdefdf);--pf2:light-dark(#3f86aa,#6fb3d4);--pf3:light-dark(#a3c4d4,#2f6c8f)}#stats i.youtube{background:var(--pf1)}#stats i.tiktok{background:var(--pf2)}#stats i.instagram{background:var(--pf3)}.global,.profil{display:grid;gap:12px}.global p span{font-weight:600}.part{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}.part i{min-width:3px}.pfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pfs>div{display:grid;align-content:start}.pf{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.pf i{width:11px;height:11px;border-radius:3px;flex:none}.pfs b{font-size:clamp(19px,5.6vw,28px);font-weight:800;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}.top i[hidden]{display:none}.global p .pub{display:block;margin-top:2px}.pfs small,.top small,.pub{font-size:13px;color:var(--soft);line-height:1.35}.top small{display:block}.profil{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:14px}.profil .nom{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.profil .nom img{width:30px;height:30px;border-radius:50%}.profil .nom b{margin-left:auto;font-size:24px;font-weight:800;letter-spacing:-.02em}.profil .part{height:10px}.tete b{font-size:22px;font-weight:800}
@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="8344b116c90d"</script>
+<script>window.QDP_APPLI="a89cabe85758"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -151,7 +151,7 @@ const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["
 const STYLES = { musique: ["Musique", 19], bille: ["Une seule bille", 17], jeu: ["Niveau de jeu", 13], detente: ["Détente", 17, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
 // L'heure affichée est celle de l'envoi automatique quand il est autorisé, sinon celle de la série.
 // Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, par « ver- » sur Versio (posté à la main, pour ajouter le son officiel), par « pom- » sur Pompon (YouTube seulement, vidéos horizontales), les autres sur QDP Daily
-const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"], pompon: ["Pompon", "pompon.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : "qdp", resDe = r => compte(r) === "pompon" ? RES.filter(([k]) => k === "youtube") : RES;
+const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"], pompon: ["Pompon", "pompon.jpg"], cavale: ["Cavale", "cavale.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : "qdp", resDe = r => compte(r) === "pompon" ? RES.filter(([k]) => k === "youtube") : RES;
 let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
 const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => { const e = envois.find(e => e.video === r.id && ["valide", "fait"].includes(e.statut)), d = e && new Date(e.heure); return d ? d.getHours() + d.getMinutes() / 60 : r.heure || style(r)[1]; }, heureDit = r => { const h = heureDe(r), m = Math.round(h % 1 * 60); return Math.floor(h) + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, logo = c => el("img", { src: COMPTES[c][1], alt: "" });
 const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
@@ -465,14 +465,15 @@ function dessiner(){
 }
 // Deux pages, en bas de l'écran : publier d'un côté, regarder les stats de l'autre (demande d'Axoo du 27 décembre 2026). Chacune garde sa place.
 let page = "publier", hauteurs = {}; try { if (localStorage.getItem("qdp-page") === "stats") page = "stats"; } catch {}
-function montrerPage(){ const ok = !!window.envois?.stats, st = ok && page === "stats"; $("pages").hidden = !ok; document.body.classList.toggle("avecbas", ok); document.body.classList.toggle("pstats", st); $("titre").textContent = st ? "Mes stats" : "Mes Réels";
+// Cavale : stats seulement (publiée dans YouTube Studio), donc pas de bouton Cavale côté « À poster »
+function montrerPage(){ if (page !== "stats" && choix === "cavale"){ choix = "tous"; dessiner(); } dessinerComptes(); const ok = !!window.envois?.stats, st = ok && page === "stats"; $("pages").hidden = !ok; document.body.classList.toggle("avecbas", ok); document.body.classList.toggle("pstats", st); $("titre").textContent = st ? "Mes stats" : "Mes Réels";
   for (const b of $("pages").children) b.dataset.p === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); window.stats?.afficher($("stats"), st, choix); }
 function allerPage(p){ if (p === page) return scrollTo({ top: 0 }); if (page === "publier") garderVue(); hauteurs[page] = scrollY; page = p; try { localStorage.setItem("qdp-page", p); } catch {} montrerPage(); scrollTo({ top: hauteurs[p] || 0, behavior: "instant" }); }
 $("pages").onclick = e => { const b = e.target.closest("button"); if (b) allerPage(b.dataset.p); };
 function dessinerComptes(){
   const c = $("comptes");
   if (!c.children.length) for (const k of ["tous", ...Object.keys(COMPTES)]){ const b = el("button", { type: "button" }, ...(k === "tous" ? ["Tous"] : [logo(k), COMPTES[k][0]])); b.dataset.c = k; c.append(b); }
-  for (const b of c.children) b.setAttribute("aria-pressed", b.dataset.c === choix);
+  for (const b of c.children) { b.setAttribute("aria-pressed", b.dataset.c === choix); b.hidden = b.dataset.c === "cavale" && page !== "stats"; }
 }
 $("comptes").onclick = e => { const b = e.target.closest("button"); if (!b) return; choix = b.dataset.c; try { localStorage.setItem("qdp-compte", choix); } catch {} dessiner(); dessinerIdees(); };
 // Le programme des 7 jours : quoi, quand, sur quel compte. Toucher une ligne mène à la vidéo.
