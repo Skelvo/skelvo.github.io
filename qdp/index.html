@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="0e28e24b2d33"</script>
+<script>window.QDP_APPLI="7e9df910174b"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -339,6 +339,16 @@ function remplir(c){
 }
 // Envois automatiques : ce qui est programmé, parti ou raté, et pourquoi. Rien ne part sans qu'Axoo touche « Autoriser ».
 let envois = [], envoisActifs = true, luEnvois = false;
+// Cavale : Axoo la publie dans YouTube Studio. Ses vidéos privées sont lues chez YouTube une fois par heure et seulement montrées : ni coche, ni envoi.
+let prevues = []; const cartesCav = {}, heureTxt = d => d.getHours() + " h" + (d.getMinutes() ? " " + String(d.getMinutes()).padStart(2, "0") : ""), avecCavale = () => (choix === "tous" || choix === "cavale") ? prevues : [];
+function carteCavale(v){
+  const c = cartesCav[v.video] ??= {}, u = JSON.stringify([v, auj()]); if (c.u === u) return c.e; c.u = u;
+  const d = v.heure && new Date(v.heure), lien = "https://studio.youtube.com/video/" + v.video + "/edit", img = el("img", { alt: "", loading: "lazy", referrerPolicy: "no-referrer" }), dit = el("span", { textContent: "Ouvrir dans YouTube Studio" });
+  if (v.image) img.src = v.image; img.onerror = () => img.remove();
+  const p = el("a", { className: "p", href: lien, target: "_blank", rel: "noopener" }, img, dit), n = v.duree || 0;
+  return c.e = el("article", { className: "large", id: "cav-" + v.video }, el("div", { className: "qui" }, logo("cavale"), COMPTES.cavale[0]), el("div", { className: "quand" }, ...(d ? [el("span", { textContent: jourDit(iso(d)) }), el("span", { textContent: heureTxt(d) })] : [el("span", { textContent: "Privée, pas encore de date" })])),
+    el("div", { className: "t" }, p, el("div", {}, el("h2", { textContent: v.titre || "" }), el("small", { textContent: ["YouTube", n && Math.floor(n / 60) + " min" + (n % 60 ? " " + String(n % 60).padStart(2, "0") : "")].filter(Boolean).join(", ") }), el("p", { textContent: d ? "Programmée dans YouTube Studio, elle sort toute seule." : "Mets-lui une date dans YouTube Studio pour la programmer." }))));
+}
 const envoisDe = id => envois.filter(e => e.video === id), nomRes = k => RES.find(x => x[0] === k)[1];
 const quandDit = h => { const d = new Date(h), m = d.getMinutes(); return jourDit(iso(d)) + " à " + d.getHours() + " h" + (m ? " " + String(m).padStart(2, "0") : ""); };
 // Le jour et l'heure de la fiche : c'est ce qu'Axoo voit quand il dit oui, donc ce qui part
@@ -384,7 +394,7 @@ function etatEnvoi(e){
 }
 async function lireEnvois(){
   if (!window.envois || document.hidden) return;
-  try { const s = await window.envois.lire(); if (!s) return; const avant = JSON.stringify([envois, envoisActifs]); envois = s.envois; envoisActifs = s.actif; if (avant !== JSON.stringify([envois, envoisActifs]) || !luEnvois){ luEnvois = true; if (reels.length) dessiner(); } cocherEnvois(); return true; } catch {}
+  try { const s = await window.envois.lire(); if (!s) return; const avant = JSON.stringify([envois, envoisActifs, prevues]); envois = s.envois; envoisActifs = s.actif; prevues = s.prevues || []; if (avant !== JSON.stringify([envois, envoisActifs, prevues]) || !luEnvois){ luEnvois = true; if (reels.length) dessiner(); } cocherEnvois(); return true; } catch {}
 }
 // Un envoi réussi coche le réseau une seule fois : si Axoo décoche ensuite, on n'y revient pas
 async function cocherEnvois(){
@@ -447,12 +457,13 @@ function dessiner(){
   document.querySelector('[data-f="vieux"]').hidden = !miens.some(r => r.ancienne);
   // Dans « À poster », les compteurs disent ce qui reste (demande d'Axoo du 27 décembre 2026), sans la série abandonnée ; ailleurs, le total et ce qui est posté
   const reste = filtre === "reste", comptees = reste ? vrais.filter(r => nFait(r) < resDe(r).length && !(ABANDON.test(r.id) && !nFait(r))) : vrais;
-  $("nb").replaceChildren(...[[comptees.length, reste ? "à poster" : "vidéos"], ...RES.map(([k, nom]) => [comptees.filter(r => resDe(r).some(x => x[0] === k) && !poste(r)[k] === reste).length, nom])].map(([n, t]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: t }))));
+  $("nb").replaceChildren(...[[comptees.length, reste ? "à poster" : "vidéos"], ...RES.map(([k, nom]) => [comptees.filter(r => resDe(r).some(x => x[0] === k) && !poste(r)[k] === reste).length, nom])].map(([n, t], i) => el("div", { hidden: choix === "cavale" && i > 0 }, el("b", { textContent: choix === "cavale" && reste ? prevues.length : n }), el("span", { textContent: t }))));
   const vus = miens.filter(r => filtre === "vieux" ? r.ancienne : !r.ancienne && (filtre === "tout" || (nFait(r) === resDe(r).length) === (filtre === "fait")));
   const ordre = [], carte = r => { const c = cartes[r.id] ??= creer(r.id); c.r = r; remplir(c); ordre.push(c.e); };
   if (filtre === "reste"){
     const cle = r => plan[r.id] ? plan[r.id] + String(heureDe(r)).padStart(2, "0") : "0" + String(r.numero || 0).padStart(4, "0");
-    vus.sort((a, b) => cle(a) < cle(b) ? -1 : 1).forEach(carte);
+    const cleCav = v => { const d = v.heure && new Date(v.heure); return d ? iso(d) + String(d.getHours() + d.getMinutes() / 60).padStart(2, "0") : "9"; };   // sans date : à la fin
+    [...vus.map(r => [cle(r), r]), ...avecCavale().map(v => [cleCav(v), null, v])].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([, r, v]) => r ? carte(r) : ordre.push(carteCavale(v)));
   } else if (filtre === "fait"){
     // « Postés » : la dernière postée en premier, rangée par jour (Axoo ne retrouvait pas celles du jour, 27 décembre 2026)
     const quand = r => { const q = r.quand || {}; return Date.parse(q.instagram || q.youtube || q.tiktok) || 0; }; let avant = "";
@@ -465,15 +476,14 @@ function dessiner(){
 }
 // Deux pages, en bas de l'écran : publier d'un côté, regarder les stats de l'autre (demande d'Axoo du 27 décembre 2026). Chacune garde sa place.
 let page = "publier", hauteurs = {}; try { if (localStorage.getItem("qdp-page") === "stats") page = "stats"; } catch {}
-// Cavale : stats seulement (publiée dans YouTube Studio), donc pas de bouton Cavale côté « À poster »
-function montrerPage(){ if (page !== "stats" && choix === "cavale"){ choix = "tous"; dessiner(); } dessinerComptes(); const ok = !!window.envois?.stats, st = ok && page === "stats"; $("pages").hidden = !ok; document.body.classList.toggle("avecbas", ok); document.body.classList.toggle("pstats", st); $("titre").textContent = st ? "Mes stats" : "Mes Réels";
+function montrerPage(){ const ok = !!window.envois?.stats, st = ok && page === "stats"; $("pages").hidden = !ok; document.body.classList.toggle("avecbas", ok); document.body.classList.toggle("pstats", st); $("titre").textContent = st ? "Mes stats" : "Mes Réels";
   for (const b of $("pages").children) b.dataset.p === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); window.stats?.afficher($("stats"), st, choix); }
 function allerPage(p){ if (p === page) return scrollTo({ top: 0 }); if (page === "publier") garderVue(); hauteurs[page] = scrollY; page = p; try { localStorage.setItem("qdp-page", p); } catch {} montrerPage(); scrollTo({ top: hauteurs[p] || 0, behavior: "instant" }); }
 $("pages").onclick = e => { const b = e.target.closest("button"); if (b) allerPage(b.dataset.p); };
 function dessinerComptes(){
   const c = $("comptes");
   if (!c.children.length) for (const k of ["tous", ...Object.keys(COMPTES)]){ const b = el("button", { type: "button" }, ...(k === "tous" ? ["Tous"] : [logo(k), COMPTES[k][0]])); b.dataset.c = k; c.append(b); }
-  for (const b of c.children) { b.setAttribute("aria-pressed", b.dataset.c === choix); b.hidden = b.dataset.c === "cavale" && page !== "stats"; }
+  for (const b of c.children) b.setAttribute("aria-pressed", b.dataset.c === choix);
 }
 $("comptes").onclick = e => { const b = e.target.closest("button"); if (!b) return; choix = b.dataset.c; try { localStorage.setItem("qdp-compte", choix); } catch {} dessiner(); dessinerIdees(); };
 // Le programme des 7 jours : quoi, quand, sur quel compte. Toucher une ligne mène à la vidéo.
@@ -485,7 +495,13 @@ function dessinerAgenda(liste){
     const b = el("button", { type: "button" }, el("b", { textContent: heureDit(r) }), logo(compte(r)), el("span", { textContent: r.titre + (r.aVenir ? " (bientôt)" : etat) })); if (ok) b.className = "ok";
     b.setAttribute("aria-label", `${heureDit(r)}, ${COMPTES[compte(r)][0]}, ${r.titre}${ok ? ", postée" : n ? etat : ""}`);
     b.onclick = () => { const f = ok ? "fait" : "reste"; if (filtre !== f) document.querySelector(`[data-f="${f}"]`).click(); cartes[r.id]?.e.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); };
-    jours.at(-1).e.append(b);
+    jours.at(-1).e.append(b); (jours.at(-1).h ??= []).push([heureDe(r), b]);
+  }
+  for (const v of avecCavale()){
+    const d = v.heure && new Date(v.heure), j = d && iso(d); if (!j || j < t || j > fin) continue; const h = d.getHours() + d.getMinutes() / 60;
+    let x = jours.find(x => x.j === j); if (!x){ x = { j, h: [], e: el("div", {}, el("h3", { textContent: jourDit(j) })) }; jours.push(x); jours.sort((a, b) => a.j < b.j ? -1 : 1); }
+    const b = el("button", { type: "button" }, el("b", { textContent: heureTxt(d) }), logo("cavale"), el("span", { textContent: v.titre })), apres = x.h.find(y => y[0] > h);
+    b.onclick = () => document.getElementById("cav-" + v.video)?.scrollIntoView({ block: "start" }); apres ? apres[1].before(b) : x.e.append(b); x.h.push([h, b]); x.h.sort((a, b) => a[0] - b[0]);
   }
   $("agenda").hidden = !jours.length || filtre !== "reste"; $("jours").replaceChildren(...jours.map(x => x.e));
 }
