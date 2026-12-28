@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="a89cabe85758"</script>
+<script>window.QDP_APPLI="0e28e24b2d33"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -146,9 +146,9 @@ const poste = r => r.poste || {};
 // un jour raté décale la suite, une vidéo cochée libère la place. Un Réel avec « date » (le Frigo, La ville) garde sa date.
 // Série arrêtée par Axoo (Le Frigo, 26 décembre 2026) : rangée dans « Anciennes versions », hors programme et hors envois. Vidéos gardées.
 const ABANDON = /^frigo-/;
-const GENRES = { vrai: ["Histoire vraie", 12], trois: ["3D débile", 18], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 19], remonte: ["Montage", 20.5], versio: ["Chanson en images", 18], pompon: ["Histoire du soir", 18] }, FIN = 21;
+const GENRES = { vrai: ["Histoire vraie", 10.5], trois: ["3D débile", 15.5], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 18], remonte: ["Montage", 20.5], versio: ["Chanson en images", 18], pompon: ["Histoire du soir", 19] }, FIN = 21;
 // Splitlings : un style par créneau, donc trois vidéos différentes chaque jour (« style » dans textes.json)
-const STYLES = { musique: ["Musique", 19], bille: ["Une seule bille", 17], jeu: ["Niveau de jeu", 13], detente: ["Détente", 17, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
+const STYLES = { musique: ["Musique", 18], bille: ["Une seule bille", 13], jeu: ["Niveau de jeu", 8], detente: ["Détente", 13, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
 // L'heure affichée est celle de l'envoi automatique quand il est autorisé, sinon celle de la série.
 // Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, par « ver- » sur Versio (posté à la main, pour ajouter le son officiel), par « pom- » sur Pompon (YouTube seulement, vidéos horizontales), les autres sur QDP Daily
 const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"], pompon: ["Pompon", "pompon.jpg"], cavale: ["Cavale", "cavale.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : "qdp", resDe = r => compte(r) === "pompon" ? RES.filter(([k]) => k === "youtube") : RES;
