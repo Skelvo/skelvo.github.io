@@ -54,7 +54,7 @@ function dessiner(){
   if (!tout.jours.length) return boite.replaceChildren(el("p", { textContent: "Pas encore de chiffres." }));
   // Un compte tout neuf n'apparaît dans « Tous » qu'avec son premier chiffre
   const aDesChiffres = c => [...data.releves, ...(data.autres?.totaux || [])].some(x => x.c === CH[c][0]);
-  if (compte !== "tous" && !aDesChiffres(compte)) return boite.replaceChildren(el("p", { textContent: `Pas encore de chiffres pour ${CH[compte][1]}. Ils apparaîtront ici après les premières vidéos.` }));
+  if (compte !== "tous" && !aDesChiffres(compte)) return boite.replaceChildren(el("p", { textContent: `Pas encore de chiffres pour ${CH[compte][1]} : le compte n'est pas encore relié aux stats.` }));
   const d = long && reglage.duree ? Math.max(0, tout.jours.length - reglage.duree) : 0, jours = tout.jours.slice(d);
   const lesCh = Object.keys(CH).filter(c => compte === "tous" ? aDesChiffres(c) : c === compte), S = Object.fromEntries(lesCh.map(c => [c, tout.series[c].slice(d)])), m = reglage.mode, fin = jours.length - 1, seul = lesCh.length === 1;
   // En haut, le global : toutes les plateformes réunies, puis chaque profil
