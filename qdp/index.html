@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="367f73f48ae1"</script>
+<script>window.QDP_APPLI="68fce5871816"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -276,7 +276,8 @@ function allerFiche(){
   history.replaceState(null, "", location.pathname + location.search); if (page === "stats") allerPage("publier");
   if (choix !== "tous" && choix !== compte({ id })){ choix = compte({ id }); dessiner(); dessinerIdees(); }
   if (!cartes[id]?.e.isConnected) document.querySelector('[data-f="tout"]').click();
-  requestAnimationFrame(() => setTimeout(() => cartes[id]?.e.scrollIntoView({ block: "start" }), 60));
+  let touche = false; for (const x of ["touchstart", "wheel", "pointerdown"]) addEventListener(x, () => touche = true, { once: true, passive: true });   // les fiches du dessus grandissent pendant le chargement : on se replace, sauf si on a déjà touché l'écran
+  for (const ms of [60, 700, 1500, 3000, 5000]) setTimeout(() => touche || cartes[id]?.e.scrollIntoView({ block: "start" }), ms);
 }
 addEventListener("pageshow", lireMusiques); addEventListener("visibilitychange", () => document.hidden || lireMusiques()); addEventListener("hashchange", allerFiche);
 function creer(id){
@@ -540,7 +541,7 @@ hot?.ready ? hot.ready(reprendre) : reprendre(hot?.data);
   col = db.collection("reels"); colI = db.collection("idees");
   const lent = setTimeout(() => dire("Ça met du temps à arriver…"), 10000);
   const docs = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-  let premier = true; col.onSnapshot(s => { clearTimeout(lent); reels = docs(s).map(r => ABANDON.test(r.id) && !nFait(r) ? { ...r, ancienne: true } : r); if (premier){ premier = false; suivreEnvois(); } dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); if (/^#spl-/.test(location.hash)) replacer = false; reprendrePlace(); allerFiche(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
+  let premier = true; col.onSnapshot(s => { clearTimeout(lent); reels = docs(s).map(r => ABANDON.test(r.id) && !nFait(r) ? { ...r, ancienne: true } : r); if (premier){ premier = false; suivreEnvois(); } dire(reels.length || s.metadata.fromCache ? "" : "Aucune vidéo pour l'instant."); dessiner(); if (reels.some(r => "#" + r.id === location.hash)) replacer = false; reprendrePlace(); allerFiche(); }, () => { clearTimeout(lent); dire("Impossible de charger la liste. Recharge la page."); });
   colI.onSnapshot(s => dessinerIdees(docs(s).sort((a, b) => (a.rang || 0) - (b.rang || 0))), () => {});
 })();
 }
