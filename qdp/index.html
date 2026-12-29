@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="68fce5871816"</script>
+<script>window.QDP_APPLI="d30cfa29ccad"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -310,7 +310,7 @@ function creer(id){
     q.br.disabled = false; q.br.textContent = q.br.dataset.nom;
   };
   q.pli = el("div", { className: "r pli", hidden: true }, bouton("Voir les détails", () => { deplies.has(id) ? deplies.delete(id) : deplies.add(id); remplir(c); }));
-  c.e = el("article", { className: compte({ id }) === "pompon" ? "large" : "" }, q.fr, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.env = el("div", { className: "env", hidden: true }), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "", musiqueLe: Date.now() }); await lireMusiques(); } catch {} b.disabled = false; }), q.bf = bouton("Récupérer ma version", () => { location.href = "son/?refaire=" + id; }), q.br = bouton("La reprendre dans Photos", () => q.fr.click())] : [])),
+  c.e = el("article", { className: compte({ id }) === "pompon" && !id.startsWith("pom-short-") ? "large" : "" }, q.fr, q.qui, q.quand, el("div", { className: "t" }, q.play, el("div", {}, q.titre, q.info, q.k)), q.env = el("div", { className: "env", hidden: true }), q.son = el("p", { className: "son", hidden: true }), q.idee = el("p", { className: "idee", hidden: true }), q.dl = el("div", { className: "r" }, q.bv, q.bm, ...(SON[id] ? [q.bs = bouton("Mettre un morceau", () => { location.href = "son/?v=" + SON[id]; }), q.bx = bouton("Enlever la musique", async b => { b.disabled = true; try { await dansBoite("readwrite", s => s.delete(id)); await ecrire(id, { musiqueMise: "", musiqueLe: Date.now() }); await lireMusiques(); } catch {} b.disabled = false; }), q.bf = bouton("Récupérer ma version", () => { location.href = "son/?refaire=" + id; }), q.br = bouton("La reprendre dans Photos", () => q.fr.click())] : [])),
     q.x1 = el("div", { className: "x" }, el("h3", { textContent: "Titre YouTube" }), q.yt, q.eyt), q.x2 = el("div", { className: "x" }, el("h3", { textContent: "Description" }), q.desc, q.edesc), q.lireR, q.ecrR, q.pli);
   return c;
 }
