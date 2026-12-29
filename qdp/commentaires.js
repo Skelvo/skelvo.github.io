@@ -1,4 +1,5 @@
 // Page « Commentaires » de l'appli (demande d'Axoo du 29 décembre 2026) : tous les comptes au même endroit, d'abord ceux qui attendent sa réponse.
+// Sous chaque commentaire à répondre, une réponse déjà écrite : un bouton la copie et ouvre le réseau, Axoo colle et envoie lui-même.
 // Lecture seule : « Répondre » ouvre le commentaire ou la vidéo sur le réseau. Les textes viennent d'inconnus : toujours posés en textContent, jamais gardés sur l'appareil.
 {
 const CO = { qdpdaily: ["qdp", "QDP Daily", "icone-192.png"], splitlings: ["splitlings", "Splitlings", "splitlings.jpg"], remonte: ["remonte", "Remonte", "remonte.jpg"], versio: ["versio", "Versio", "versio.jpg"], cavale: ["cavale", "Cavale", "cavale.jpg"] };
@@ -7,6 +8,12 @@ const lienSur = u => /^https:\/\/www\.(youtube\.com|instagram\.com|tiktok\.com)\
 const el = (t, o = {}, ...e) => { const x = Object.assign(document.createElement(t), o); x.append(...e.filter(y => y != null)); return x; };
 const depuis = t => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 6e4)); return m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : m < 43200 ? `il y a ${Math.round(m / 1440)} j` : "le " + new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
 let data = null, boite, bouton, compte = "tous", quoi = "attend", lu = 0, enCours = false, rate = false, aide = "";
+const copies = new Set(), cle = f => f.id + f.dernier;
+// Copie tout de suite, dans le geste même : sur iPhone, la copie doit être finie avant que TikTok ou Instagram prenne l'écran
+const copier = t => {
+  const z = el("textarea", { value: t, readOnly: true }); z.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(z); z.focus({ preventScroll: true }); z.select(); z.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch {} z.remove(); return ok;
+};
 const duCompte = f => CO[f.c] && (compte === "tous" || CO[f.c][0] === compte);
 function compter(){
   const n = data ? data.fils.filter(f => CO[f.c] && f.attend).length : 0;
@@ -22,10 +29,16 @@ async function marquer(f, vu, b){
 function carte(f){
   const c = CO[f.c], lien = lienSur(f.lien), r = f.reponses, caches = Math.max(0, r.length - 3);
   const agir = el("div", { className: "r" });
-  if (lien) agir.append(el("a", { className: "b" + (f.attend ? " go" : ""), href: lien, target: "_blank", rel: "noopener", textContent: f.attend ? "Répondre sur " + RE[f.r] : "Voir sur " + RE[f.r] }));
-  if (f.attend || f.passe){ const b = el("button", { type: "button", className: "b", textContent: f.attend ? "Pas besoin" : "Remettre à répondre" }); b.onclick = () => marquer(f, f.attend, b); agir.append(b); }
+  const prop = f.attend && f.prop ? f.prop : "", go = async (e, ouvre) => {
+    if (copier(prop)) { copies.add(cle(f)); aide = ""; setTimeout(dessiner, 300); return; }
+    if (ouvre) e.preventDefault();   // jamais ouvrir le réseau sans la réponse copiée
+    try { await navigator.clipboard.writeText(prop); copies.add(cle(f)); aide = ouvre ? "Réponse copiée. Rappuie pour ouvrir." : ""; } catch { aide = "La copie n'a pas marché. Appuie longtemps sur la réponse pour la copier."; } dessiner(); };
+  if (lien && prop){ const a = el("a", { className: "b go", href: lien, target: "_blank", rel: "noopener", textContent: "Copier et ouvrir " + RE[f.r] }); a.onclick = e => go(e, true); agir.append(a); }
+  else if (lien) agir.append(el("a", { className: "b" + (f.attend ? " go" : ""), href: lien, target: "_blank", rel: "noopener", textContent: f.attend ? "Répondre sur " + RE[f.r] : "Voir sur " + RE[f.r] }));
+  if (f.attend || f.passe){ const b = el("button", { type: "button", className: "b", textContent: f.attend ? (copies.has(cle(f)) ? "C'est répondu" : "Pas besoin") : "Remettre à répondre" }); b.onclick = () => marquer(f, f.attend, b); agir.append(b); }
   return el("article", { className: "com" }, el("div", { className: "tcom" }, el("img", { src: c[2], alt: "" }), el("div", {}, el("b", { textContent: `${c[1]} sur ${RE[f.r]}` }), el("small", { textContent: f.titre }))),
-    message(f, true), caches ? el("small", { className: "note", textContent: caches > 1 ? `${caches} réponses avant` : "1 réponse avant" }) : null, ...r.slice(-3).map(x => message(x)), agir);
+    message(f, true), caches ? el("small", { className: "note", textContent: caches > 1 ? `${caches} réponses avant` : "1 réponse avant" }) : null, ...r.slice(-3).map(x => message(x)),
+    prop ? el("div", { className: "prop" }, el("small", { textContent: copies.has(cle(f)) ? "Réponse copiée, tu n'as plus qu'à coller" : "Réponse proposée" }), el("p", { textContent: prop })) : f.attend ? el("small", { className: "note", textContent: f.prop === "" ? "Mieux vaut l'ignorer." : "Réponse en préparation." }) : null, agir);
 }
 function manque(){
   if (!data) return [];
