@@ -10,7 +10,7 @@ let data = null, boite, bouton, compte = "tous", quoi = "attend", lu = 0, enCour
 const duCompte = f => CO[f.c] && (compte === "tous" || CO[f.c][0] === compte);
 function compter(){
   const n = data ? data.fils.filter(f => CO[f.c] && f.attend).length : 0;
-  bouton.replaceChildren(el("span", { textContent: "Commentaires" }), el("b", { textContent: !data ? rate ? "pas de connexion" : "…" : n ? n + " à répondre" : "rien à répondre" })); bouton.classList.toggle("reste", n > 0);
+  const p = bouton.querySelector(".past"); p.hidden = !n; p.textContent = n > 99 ? "99+" : n; bouton.setAttribute("aria-label", "Commentaires" + (n ? `, ${n} à répondre` : ""));
 }
 const message = (x, premier) => el("div", { className: "mot" + (x.moi ? " moi" : "") }, el("small", { textContent: [x.moi ? "Toi" : x.auteur || (premier ? "Quelqu'un" : "Réponse"), depuis(x.le)].join(", ") }), el("p", { textContent: x.texte || "(sans texte)" }));
 async function marquer(f, vu, b){
