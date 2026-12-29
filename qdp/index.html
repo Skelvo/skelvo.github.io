@@ -103,7 +103,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 .cpt button:first-child:nth-last-child(odd){grid-column:1/-1}.chs:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #stats th img{margin-left:auto}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="02872178872b"</script>
+<script>window.QDP_APPLI="367f73f48ae1"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -272,7 +272,7 @@ async function maVersion(r, suivi = () => {}){
 const texteDe = r => [r.description, mienne(r)?.credit].filter(Boolean).join("\n\n");
 // L'atelier renvoie ici avec #id de la fiche
 function allerFiche(){
-  const id = location.hash.slice(1); if (!/^spl-/.test(id) || !reels.some(r => r.id === id)) return;
+  const id = location.hash.slice(1); if (!id || !reels.some(r => r.id === id)) return;
   history.replaceState(null, "", location.pathname + location.search); if (page === "stats") allerPage("publier");
   if (choix !== "tous" && choix !== compte({ id })){ choix = compte({ id }); dessiner(); dessinerIdees(); }
   if (!cartes[id]?.e.isConnected) document.querySelector('[data-f="tout"]').click();
