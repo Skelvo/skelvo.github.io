@@ -107,7 +107,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 @media(max-width:359px){.bas{gap:4px;padding-inline:8px}.bas button{font-size:12px;padding-inline:2px}}
 #coms{display:grid;gap:14px;padding-bottom:48px}#coms[hidden]{display:none}#coms p{margin:0}#coms .note{color:var(--soft);font-size:14px}.com{display:grid;gap:10px;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:14px;min-width:0}.tcom{display:flex;gap:10px;align-items:center;min-width:0}.tcom>div{min-width:0}.tcom img{width:32px;height:32px;border-radius:50%;flex:none}.tcom b{display:block;font-size:15px}.tcom small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.com small{font-size:13px;color:var(--soft)}.mot p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.4}.mot.moi{margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}.mot.moi p{font-size:15px}.prop{display:grid;gap:4px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px}.prop p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;font-weight:600;line-height:1.4;-webkit-user-select:text;user-select:text}.com .r>*{flex:1 1 auto;display:grid;place-items:center;text-align:center;text-decoration:none}.com a.b:not(.go){color:inherit}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="2d91a6b31db2"</script>
+<script>window.QDP_APPLI="bdfd81b3ebf2"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -159,11 +159,11 @@ const STYLES = { musique: ["Musique", 18], bille: ["Une seule bille", 13], jeu: 
 // Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, par « ver- » sur Versio (posté à la main, pour ajouter le son officiel), par « pom- » sur Pompon (YouTube seulement, vidéos horizontales), les autres sur QDP Daily
 const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"], pompon: ["Pompon", "pompon.jpg"], cavale: ["Cavale", "cavale.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : "qdp", resDe = r => compte(r) === "pompon" ? RES.filter(([k]) => k === "youtube") : RES;
 let choix = "tous"; try { choix = localStorage.getItem("qdp-compte") || "tous"; } catch {} if (!COMPTES[choix]) choix = "tous";
-const duCompte = r => choix === "tous" || compte(r) === choix, heureDe = r => { const e = envois.find(e => e.video === r.id && ["valide", "fait"].includes(e.statut)), d = e && new Date(e.heure); return d ? d.getHours() + d.getMinutes() / 60 : r.heure || style(r)[1]; }, heureDit = r => { const h = heureDe(r), m = Math.round(h % 1 * 60); return Math.floor(h) + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, logo = c => el("img", { src: COMPTES[c][1], alt: "" });
+const duCompte = r => choix === "tous" || compte(r) === choix, resteA = r => envois.find(e => e.video === r.id && e.statut === "valide" && !poste(r)[e.reseau]), heureDe = r => { const e = resteA(r) || envois.find(e => e.video === r.id && ["valide", "fait"].includes(e.statut)), d = e && new Date(e.heure); return d ? d.getHours() + d.getMinutes() / 60 : r.heure || style(r)[1]; }, heureDit = r => { const h = heureDe(r), m = Math.round(h % 1 * 60); return Math.floor(h) + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, logo = c => el("img", { src: COMPTES[c][1], alt: "" });
 const genre = r => r.id.startsWith("spl-") ? "split" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : r.id.startsWith("3d-") ? "trois" : r.id.startsWith("frigo") ? "ia" : r.id.startsWith("ville-") ? "ville" : "vrai";
 const plus = (j, n) => { const d = new Date(j + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const jourDit = j => { const t = auj(), s = new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er "); return (j === t ? "Aujourd'hui, " + s : j === plus(t, 1) ? "Demain, " + s : s[0].toUpperCase() + s.slice(1)); };
-const cale = r => { const e = envois.find(e => e.video === r.id && (e.statut === "valide" || e.statut === "fait" && new Date(e.heure) > new Date())); return e ? iso(new Date(e.heure)) : ""; };
+const cale = r => { const e = resteA(r) || envois.find(e => e.video === r.id && (e.statut === "valide" || e.statut === "fait" && new Date(e.heure) > new Date())); return e ? iso(new Date(e.heure)) : ""; };
 function programme(liste){
   const plan = {}, t = auj(), vrais = liste.filter(r => !r.ancienne), dates = r => RES.map(([k]) => poste(r)[k]).filter(Boolean);
   // une vidéo spéciale (Noël…) garde sa date : une histoire vraie prend toute la journée, une 3D ne décale que les 3D
@@ -176,7 +176,7 @@ function programme(liste){
     for (const r of serie) if (!dates(r).length){ plan[r.id] = j = libre(j); j = plus(j, 1); }
   }
   for (const r of vrais) if (r.date && !dates(r).length) plan[r.id] = r.date < t ? t : r.date;
-  for (const r of vrais) if (cale(r) && !dates(r).length) plan[r.id] = cale(r);   // un envoi autorisé garde son jour
+  for (const r of vrais) if (cale(r) && (!dates(r).length || resteA(r))) plan[r.id] = cale(r);   // un envoi autorisé garde son jour ; déjà postée ailleurs, la vidéo revient à la date qui reste (TikTok seul, demande d'Axoo du 30 décembre 2026)
   return plan;
 }
 const titresJour = {}, jourPoste = r => RES.map(([k]) => poste(r)[k]).filter(Boolean).sort().at(-1) || "";
@@ -340,7 +340,7 @@ function remplir(c){
   const nom = style(r)[0], fini = resDe(r).filter(([k]) => !poste(r)[k]).map(x => x[1]);
   const ok = !fini.length, jours = RES.map(([k]) => poste(r)[k]).filter(Boolean).sort(); c.e.classList.toggle("ok", ok); c.e.classList.toggle("plie", ok && !deplies.has(r.id)); q.pli.hidden = !ok; q.pli.firstChild.textContent = q.pli.firstChild.dataset.nom = deplies.has(r.id) ? "Replier" : "Voir les détails"; q.pli.firstChild.setAttribute("aria-expanded", deplies.has(r.id));   // vert : postée sur les trois réseaux
   q.quand.hidden = !plan[r.id] && fini.length === resDe(r).length;
-  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: heureDit(r) })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
+  q.quand.replaceChildren(el("span", { textContent: plan[r.id] ? jourDit(plan[r.id]) : ok ? "✓ Postée partout" : "Reste " + fini.join(" et ") }), ...(plan[r.id] ? [el("span", { textContent: heureDit(r) + (nFait(r) && resteA(r) ? " · " + fini.join(" et ") : "") })] : ok ? [el("span", { textContent: new Date(jours.at(-1) + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) })] : []));
   remplirEnvois(c);
   q.info.textContent = [nom, r.duree, r.aVenir && r.note].filter(Boolean).join(", ");
 }
