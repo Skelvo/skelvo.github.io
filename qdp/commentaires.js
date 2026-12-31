@@ -14,13 +14,6 @@ const copier = t => {
   const z = el("textarea", { value: t, readOnly: true }); z.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(z); z.focus({ preventScroll: true }); z.select(); z.setSelectionRange(0, t.length);
   let ok = false; try { ok = document.execCommand("copy"); } catch {} z.remove(); return ok;
 };
-// En attendant la réponse écrite par Claude (trois passages par jour) : une réponse neutre, qui va partout. Rien pour une question, elle mérite mieux.
-const rapide = f => {
-  const x = (f.reponses.at(-1) || f).texte.trim(); if (/\?/.test(x)) return "";
-  if (!/\p{L}{2}/u.test(x)) return "🙏❤️";
-  const fr = /[éèêàçùœ]|\b(le|la|les|un|une|des|est|et|tu|je|j'|c'|il|elle|pas|pour|trop|bien|avec|merci|mdr+|ptdr|quoi|mais|que|qui)(?![\p{L}])/iu.test(x), bien = /\b(bien|bravo|super|génial|excellent|adore|cool|nice|love|amazing|great|awesome|best|wow|incroyable|merci|thanks)(?!\p{L})|[❤🔥😍👏🙌]/iu.test(x);
-  return fr ? (bien ? "Merci, ça fait trop plaisir 🙏" : "Merci d'avoir regardé 🙏") : bien ? "Thank you, that means a lot 🙏" : "Thanks for watching 🙏";
-};
 const duCompte = f => CO[f.c] && (compte === "tous" || CO[f.c][0] === compte);
 function compter(){
   const n = data ? data.fils.filter(f => CO[f.c] && f.attend).length : 0;
@@ -36,7 +29,7 @@ async function marquer(f, vu, b){
 function carte(f){
   const c = CO[f.c], lien = lienSur(f.lien), r = f.reponses, caches = Math.max(0, r.length - 3);
   const agir = el("div", { className: "r" });
-  const vite = f.attend && f.prop == null ? rapide(f) : "", prop = f.attend && f.prop ? f.prop : vite, go = async (e, ouvre) => {
+  const prop = f.attend && f.prop ? f.prop : "", go = async (e, ouvre) => {
     if (copier(prop)) { copies.add(cle(f)); aide = ""; setTimeout(dessiner, 300); return; }
     if (ouvre) e.preventDefault();   // jamais ouvrir le réseau sans la réponse copiée
     try { await navigator.clipboard.writeText(prop); copies.add(cle(f)); aide = ouvre ? "Réponse copiée. Rappuie pour ouvrir." : ""; } catch { aide = "La copie n'a pas marché. Appuie longtemps sur la réponse pour la copier."; } dessiner(); };
@@ -46,7 +39,7 @@ function carte(f){
   if (f.attend || f.passe){ const b = el("button", { type: "button", className: "b", textContent: f.attend ? "Pas besoin" : "Remettre à répondre" }); b.onclick = () => marquer(f, f.attend, b); agir.append(b); }
   return el("article", { className: "com" }, el("div", { className: "tcom" }, el("img", { src: c[2], alt: "" }), el("div", {}, el("b", { textContent: `${c[1]} sur ${RE[f.r]}` }), el("small", { textContent: f.titre }))),
     message(f, true), caches ? el("small", { className: "note", textContent: caches > 1 ? `${caches} réponses avant` : "1 réponse avant" }) : null, ...r.slice(-3).map(x => message(x)),
-    prop ? el("div", { className: "prop" }, el("small", { textContent: copies.has(cle(f)) ? "Réponse copiée, tu n'as plus qu'à coller" : vite ? "Réponse rapide, en attendant une réponse sur mesure" : "Réponse proposée" }), el("p", { textContent: prop })) : f.attend ? el("small", { className: "note", textContent: f.prop === "" ? "Mieux vaut l'ignorer." : "Réponse en préparation." }) : null, agir);
+    prop ? el("div", { className: "prop" }, el("small", { textContent: copies.has(cle(f)) ? "Réponse copiée, tu n'as plus qu'à coller" : "Réponse proposée" }), el("p", { textContent: prop })) : f.attend ? el("small", { className: "note", textContent: f.prop === "" ? "Mieux vaut l'ignorer." : "J'écris ta réponse." }) : null, agir);
 }
 function manque(){
   if (!data) return [];
