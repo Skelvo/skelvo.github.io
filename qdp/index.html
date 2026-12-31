@@ -107,7 +107,7 @@ textarea,.add input{width:100%;border:1.5px solid var(--line);background:var(--i
 @media(max-width:359px){.bas{gap:4px;padding-inline:8px}.bas button{font-size:12px;padding-inline:2px}}
 #coms{display:grid;gap:14px;padding-bottom:48px}#coms[hidden]{display:none}#coms p{margin:0}#coms .note{color:var(--soft);font-size:14px}.com{display:grid;gap:10px;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:14px;min-width:0}.tcom{display:flex;gap:10px;align-items:center;min-width:0}.tcom>div{min-width:0}.tcom img{width:32px;height:32px;border-radius:50%;flex:none}.tcom b{display:block;font-size:15px}.tcom small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.com small{font-size:13px;color:var(--soft)}.mot p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.4}.mot.moi{margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}.mot.moi p{font-size:15px}.prop{display:grid;gap:4px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px}.prop p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;font-weight:600;line-height:1.4;-webkit-user-select:text;user-select:text}.com .r>*{flex:1 1 auto;display:grid;place-items:center;text-align:center;text-decoration:none}.com a.b:not(.go){color:inherit}
 .jourposte{grid-column:1/-1;margin:10px 0 0;font-size:18px}</style>
-<script>window.QDP_APPLI="bdfd81b3ebf2"</script>
+<script>window.QDP_APPLI="bb2d978be228"</script>
 <script src="local.js"></script>
 </head>
 <body>
@@ -153,8 +153,8 @@ const poste = r => r.poste || {};
 // Série arrêtée par Axoo (Le Frigo, 26 décembre 2026) : rangée dans « Anciennes versions », hors programme et hors envois. Vidéos gardées.
 const ABANDON = /^frigo-/;
 const GENRES = { vrai: ["Histoire vraie", 10.5], trois: ["3D débile", 15.5], ia: ["Le Frigo (IA)", 20], ville: ["Série en blocs", 15], split: ["Billes", 18], remonte: ["Montage", 20.5], versio: ["Chanson en images", 18], pompon: ["Histoire du soir", 19] }, FIN = 21;
-// Splitlings : un style par créneau, donc trois vidéos différentes chaque jour (« style » dans textes.json)
-const STYLES = { musique: ["Musique", 18], bille: ["Une seule bille", 13], jeu: ["Niveau de jeu", 8], detente: ["Détente", 13, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
+// Splitlings : deux par jour, 13 h et 18 h (Axoo, 31 déc.) : un jeu ou une vidéo calme, puis une vidéo en musique (« style » dans textes.json)
+const STYLES = { musique: ["Musique", 18], bille: ["Une seule bille", 13], jeu: ["Niveau de jeu", 13], detente: ["Détente", 13, "bille"] }, style = r => STYLES[r.style] || GENRES[genre(r)], serieDe = r => r.style ? STYLES[r.style][2] || r.style : genre(r);
 // L'heure affichée est celle de l'envoi automatique quand il est autorisé, sinon celle de la série.
 // Les comptes : un Réel dont le nom commence par « spl- » sort sur Splitlings, par « rem- » sur Remonte, par « ver- » sur Versio (posté à la main, pour ajouter le son officiel), par « pom- » sur Pompon (YouTube seulement, vidéos horizontales), les autres sur QDP Daily
 const COMPTES = { qdp: ["QDP Daily", "icone-192.png"], splitlings: ["Splitlings", "splitlings.jpg"], remonte: ["Remonte", "remonte.jpg"], versio: ["Versio", "versio.jpg"], pompon: ["Pompon", "pompon.jpg"], cavale: ["Cavale", "cavale.jpg"] }, compte = r => r.id.startsWith("spl-") ? "splitlings" : r.id.startsWith("rem-") ? "remonte" : r.id.startsWith("ver-") ? "versio" : r.id.startsWith("pom-") ? "pompon" : "qdp", resDe = r => compte(r) === "pompon" ? RES.filter(([k]) => k === "youtube") : RES;
