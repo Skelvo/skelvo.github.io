@@ -29,3 +29,7 @@ Le prix affiché est le prix à payer au comptoir. Si le prix d'origine est remp
 
 Augmenter le numéro `?v=…` partout (pages HTML et lignes `import`), sinon les visiteurs gardent l'ancienne version quelques minutes.
 Les images du dossier `3d/` sont des rendus faits pour ce site, sans crédit à citer.
+
+## Scan des codes-barres
+
+`scan.js` lit le code avec l'appareil photo (`zxing.js`, bibliothèque ZXing, licence Apache 2.0), puis cherche sa référence dans la table `catalog` de Scanette, sans rien y écrire. La marque et le type sont déduits de la référence pour quelques familles connues. Scanette ne contient ni les véhicules ni les prix.

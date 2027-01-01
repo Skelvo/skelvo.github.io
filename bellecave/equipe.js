@@ -1,5 +1,6 @@
-import { CONFIG } from './config.js?v=11';
-import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=11';
+import { CONFIG } from './config.js?v=12';
+import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=12';
+import { scanner, arreter, chercherCode, famille, estCode } from './scan.js?v=12';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -106,6 +107,25 @@ function lienRecherche() {
   a.href = 'https://www.google.com/search?q=' + encodeURIComponent(`"${ref}" ${f.marque.value.trim()} ${f.titre.value.trim()} véhicules compatibles`.replace(/\s+/g, ' '));
   $('#aide-ref').textContent = ref ? 'Ouvrez une fiche (Norauto, Oscaro, site de la marque…), vérifiez que la référence est la même, copiez la liste des véhicules et collez-la dessous.' : 'Écrivez la référence pour chercher ses véhicules sur internet.';
 }
+function finScan() { arreter(); const c = $('#camera'); if (c) { c.hidden = true; $('#scanner').hidden = false; } }
+async function demarrerScan() {
+  const z = $('#reprise'); z.textContent = 'Visez le code-barres de l’étiquette.'; $('#camera').hidden = false; $('#scanner').hidden = true;
+  try { await scanner($('#video'), code => { finScan(); parCode(code); }); }
+  catch (x) {
+    finScan(); if (!$('#reprise')) return;
+    $('#reprise').textContent = x.name === 'NotAllowedError' ? 'L’appareil photo est refusé. Autorisez-le dans les réglages du téléphone, ou écrivez la référence.' : 'Le scan ne marche pas sur cet appareil. Écrivez la référence ou les chiffres du code-barres dans la case Référence.';
+  }
+}
+async function parCode(code) {
+  const f = $('#piece'), z = $('#reprise'); z.textContent = `Code ${code} : recherche…`;
+  let ref; try { ref = await chercherCode(code); } catch { if (f.isConnected) z.textContent = `Code ${code} lu, mais Scanette ne répond pas. Écrivez la référence.`; return; }
+  if (!f.isConnected) return;
+  if (!ref) { if (estCode(f.reference.value)) f.reference.value = ''; lienRecherche(); z.textContent = `Le code ${code} n’est pas dans Scanette. Écrivez la référence de l’étiquette.`; return; }
+  f.reference.value = ref; reprendre(); const connue = z.textContent, q = famille(code, ref);
+  for (const c of ['titre', 'marque']) if (!f[c].value.trim() && q[c]) f[c].value = q[c];
+  if (f.categorie.value === 'autre' && q.categorie) f.categorie.value = q.categorie;
+  lienRecherche(); z.textContent = connue || `Référence trouvée : ${ref}. ${q.titre ? 'Le nom et la marque sont déduits de la référence, vérifiez-les.' : q.marque ? 'La marque est déduite du code-barres, vérifiez-la.' : 'Complétez le nom et la marque.'}`;
+}
 function reprendre() { // même référence déjà saisie : on remplit seulement les cases vides
   const f = $('#piece'), k = cleRef(f.reference.value), z = $('#reprise'); z.textContent = '';
   const q = k.length > 2 && d.pieces.find(x => x.id !== edite?.id && cleRef(x.reference) === k); if (!q || edite) return;
@@ -128,6 +148,9 @@ function formulaire(p) {
   edite = p; photos = [...(p?.photos || [])]; nouvelles = []; p ??= { etat: 'occasion', categorie: 'autre' };
   const options = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('');
   boite.innerHTML = `<form class="formulaire" id="piece"><div class="tete"><h2 id="titre-boite">${edite ? 'Modifier la pièce' : 'Ajouter une pièce'}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
+  <button type="button" class="bouton clair" id="scanner">Scanner le code-barres</button>
+  <div class="camera" id="camera" hidden><video id="video" muted playsinline></video><button type="button" class="bouton clair" id="stop-scan">Arrêter</button></div>
+  <p class="petit" id="reprise" role="status"></p>
   <label class="champ">Photos, 4 au maximum<input id="fichiers" type="file" accept="image/*" multiple></label><div class="choix" id="choix"></div>
   <label class="champ">Nom de la pièce<input name="titre" required minlength="2" maxlength="90" value="${esc(p.titre)}" placeholder="Alternateur"></label>
   <div class="duo"><label class="champ">Prix de vente<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">Prix d’origine<input name="prix_origine" inputmode="decimal" value="${p.prix_origine == null ? '' : String(p.prix_origine).replace('.', ',')}"></label></div>
@@ -135,7 +158,6 @@ function formulaire(p) {
   <label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
-  <p class="petit" id="reprise" role="status"></p>
   <div class="aide"><a class="bouton clair" id="chercher-ref" target="_blank" rel="noopener" hidden>Chercher les véhicules sur internet</a><p class="petit" id="aide-ref">Écrivez la référence pour chercher ses véhicules sur internet.</p></div>
   <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="5" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea><small id="compte-vehicules">Collez ici la liste copiée, elle se range toute seule. Relisez-la.</small></label>
   <label class="champ">À savoir<textarea name="notes" rows="3" maxlength="800">${esc(p.notes)}</textarea><small>Défaut, carton abîmé, élément manquant.</small></label>
@@ -150,13 +172,15 @@ function depense() {
 }
 const montant = t => { const n = t.replace(/[\s€]/g, '').replace(',', '.'); return /^\d{1,6}(\.\d{1,2})?$/.test(n) ? Number(n) : NaN; };
 
-boite.addEventListener('close', () => { if (nouvelles.length) api.effacerPhotos(nouvelles).catch(() => { }); nouvelles = []; });
+boite.addEventListener('close', () => { arreter(); if (nouvelles.length) api.effacerPhotos(nouvelles).catch(() => { }); nouvelles = []; });
 boite.addEventListener('click', e => {
   if (e.target.closest('[data-fermer]')) boite.close();
+  if (e.target.id === 'scanner') demarrerScan();
+  if (e.target.id === 'stop-scan') { finScan(); $('#reprise').textContent = ''; }
   const o = e.target.closest('[data-ote]'); if (o) { photos.splice(+o.dataset.ote, 1); montrerPhotos(); }
 });
 boite.addEventListener('change', async e => {
-  if (e.target.name === 'reference') { reprendre(); lienRecherche(); return; }
+  if (e.target.name === 'reference') { if (estCode(e.target.value)) return void parCode(e.target.value.replace(/\s/g, '')); reprendre(); lienRecherche(); return; }
   if (e.target.id !== 'fichiers') return;
   const err = boite.querySelector('.erreur'), b = boite.querySelector('button.bouton'), l = [...e.target.files], place = 4 - photos.length, f = e.target.form;
   err.textContent = l.length > place ? '4 photos au maximum : les suivantes sont laissées de côté.' : '';

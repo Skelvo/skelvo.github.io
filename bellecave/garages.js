@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=11';
-import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=11';
+import { CONFIG } from './config.js?v=12';
+import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=12';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
