@@ -1,10 +1,12 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=4';
+import { CONFIG } from './config.js?v=5';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const euros = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+export const ht = n => `${euros(n)} <small>HT</small>`;
+export const vehicules = p => p.vehicule.split('\n').map(v => v.trim()).filter(Boolean);
 export const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const DESSINS = {
   freinage: '<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="17"/><circle cx="50" cy="50" r="28" stroke-dasharray="0 11" stroke-width="5"/><circle cx="50" cy="50" r="6"/>',
@@ -18,12 +20,12 @@ export const DESSINS = {
 };
 export const dessin = c => `<svg class="dessin" viewBox="0 0 100 100" aria-hidden="true">${DESSINS[c] || DESSINS.autre}</svg>`;
 export const urlPhoto = p => /^exemples\/[a-z]+\.jpg$/.test(p) ? p : ESSAI ? (/^data:image\/jpeg;base64,/.test(p) ? p : '') : `${CONFIG.base}/storage/v1/object/public/bcv-photos/${encodeURIComponent(p)}`;
-export const visuel = (p, i = 0) => p.photos[i] ? `<img src="${esc(urlPhoto(p.photos[i]))}" alt="${esc(p.titre)}" loading="lazy">` : dessin(p.categorie);
+export const visuel = (p, i = 0) => p.photos[i] ? `<img src="${esc(urlPhoto(p.photos[i]))}" alt="${esc(p.titre)}" loading="lazy" decoding="async">` : dessin(p.categorie);
 
 const ERREURS = {
   bcv_prise: 'Cette pièce vient d’être réservée par un autre garage.',
   bcv_trop: 'Trop de réservations en cours. Appelez le comptoir.',
-  bcv_invalide: 'Vérifiez le nom du garage et le téléphone.',
+  bcv_invalide: 'Vérifiez les noms et le téléphone.',
 };
 const dire = code => Object.assign(Error(ERREURS[code] || 'Ça n’a pas marché. Vérifiez la connexion et réessayez.'), { code });
 
@@ -75,7 +77,8 @@ const nuage = {
   },
   deconnexion() { garder(null); },
   pieces: async () => (await tout(brut, 'rest/v1/bcv_pieces?select=*&statut=neq.vendu&order=cree_le.desc,id')).map(propre),
-  reserver: (id, garage, telephone, message) => brut('rest/v1/rpc/bcv_reserver', { method: 'POST', body: JSON.stringify({ p_piece: id, p_garage: garage, p_telephone: telephone, p_message: message }) }),
+  reserver: (id, r) => brut('rest/v1/rpc/bcv_reserver', { method: 'POST', body: JSON.stringify({ p_piece: id, p_nom: r.nom, p_prenom: r.prenom, p_garage: r.garage, p_telephone: r.telephone, p_message: r.message }) }),
+  garder: id => prive('rest/v1/rpc/bcv_garder', { method: 'POST', body: JSON.stringify({ p_piece: id }) }),
   async equipe() {
     const [pieces, reservations, depenses] = await Promise.all([
       tout(prive, 'rest/v1/bcv_pieces?select=*&order=cree_le.desc,id'), tout(prive, 'rest/v1/bcv_reservations?select=*&order=cree_le,piece_id'), tout(prive, 'rest/v1/bcv_depenses?select=*&order=cree_le.desc,id')]);
@@ -97,20 +100,20 @@ const nuage = {
 };
 
 /* ---------- Mode essai ---------- */
-const CLE_ESSAI = 'bcv-essai-2';
+const CLE_ESSAI = 'bcv-essai-3';
 const PHOTOS = ['disque', 'alternateur', 'retroviseur', 'filtre', 'amortisseur', 'phare', 'courroie'];
 const exemples = () => {
   const l = [
-    ['Disque de frein avant', 'freinage', 'neuf', 25, 'Exemple A', 'EX-1001', 'Citadine, 280 mm', 'Carton abîmé, disque jamais monté.'],
-    ['Alternateur', 'electricite', 'occasion', 40, 'Exemple B', 'EX-2044', 'Diesel 1.5, 2012 à 2018', 'Démonté sur un véhicule qui roulait.'],
+    ['Disque de frein avant', 'freinage', 'neuf', 25, 'Exemple A', 'EX-1001', 'Citadine essence, 2012 à 2018\nCitadine diesel, 2013 à 2018\nDiamètre 280 mm uniquement', 'Carton abîmé, disque jamais monté.'],
+    ['Alternateur', 'electricite', 'occasion', 40, 'Exemple B', 'EX-2044', 'Berline diesel 1.5, 2012 à 2018\nUtilitaire diesel 1.5, 2014 à 2018', 'Démonté sur un véhicule qui roulait.'],
     ['Rétroviseur électrique', 'carrosserie', 'occasion', 15, '', 'EX-3310', 'Berline 5 portes', 'Glace intacte, moteur testé.'],
-    ['Filtre à huile', 'filtration', 'neuf', 8, 'Exemple A', 'EX-4007', 'Essence 1.2', ''],
+    ['Filtre à huile', 'filtration', 'neuf', 8, 'Exemple A', 'EX-4007', 'Citadine essence 1.2\nBerline essence 1.2', ''],
     ['Amortisseur arrière', 'suspension', 'neuf', 18, 'Exemple C', 'EX-5120', 'Utilitaire', 'Vendu seul, erreur de commande.'],
     ['Phare avant', 'eclairage', 'occasion', 30, '', 'EX-6098', 'Citadine, 2015 à 2019', 'Une petite rayure sur la vitre.'],
     ['Courroie de distribution', 'moteur', 'neuf', 12, 'Exemple B', 'EX-7201', 'Diesel 1.6', 'Jamais montée, emballage perdu.'],
   ];
   const pieces = l.map(([titre, categorie, etat, prix, marque, reference, vehicule, notes], i) => ({ id: 'ex' + i, titre, categorie, etat, prix, marque, reference, vehicule, notes, photos: [`exemples/${PHOTOS[i]}.jpg`], statut: i === 4 ? 'reserve' : 'dispo', cree_le: new Date(Date.now() - i * 7e7).toISOString(), vendu_le: null }));
-  return { pieces, reservations: [{ piece_id: 'ex4', garage: 'Garage exemple', telephone: '0555555555', message: 'Je passe demain matin.', cree_le: new Date().toISOString() }], depenses: [] };
+  return { pieces, reservations: [{ piece_id: 'ex4', nom: 'Exemple', prenom: 'Camille', garage: 'Garage exemple', telephone: '0555555555', message: 'Je passe demain matin.', garde_jusqu: null, cree_le: new Date().toISOString() }], depenses: [] };
 };
 const lireEssai = () => { try { const d = JSON.parse(localStorage.getItem(CLE_ESSAI)); if (d?.pieces) return d; } catch { } return exemples(); };
 const change = f => {
@@ -122,10 +125,11 @@ const trouve = (d, id) => d.pieces.find(p => p.id === id) || (() => { throw dire
 const essai = {
   connecte: () => true, connexion: async () => { }, deconnexion() { },
   pieces: async () => lireEssai().pieces.filter(p => p.statut !== 'vendu'),
-  reserver: async (id, garage, telephone, message) => change(d => {
+  reserver: async (id, r) => change(d => {
     const p = trouve(d, id); if (p.statut !== 'dispo') throw dire('bcv_prise');
-    p.statut = 'reserve'; d.reservations.push({ piece_id: id, garage, telephone: telephone.replace(/[^0-9+]/g, ''), message, cree_le: new Date().toISOString() });
+    p.statut = 'reserve'; d.reservations.push({ piece_id: id, ...r, garde_jusqu: null, cree_le: new Date().toISOString() });
   }),
+  garder: async id => change(d => { const r = d.reservations.find(r => r.piece_id === id); if (!r) throw dire('absent'); r.garde_jusqu = new Date(Date.now() + 48 * 36e5).toISOString(); }),
   equipe: async () => lireEssai(),
   enregistrer: async (piece, id) => change(d => { if (id) Object.assign(trouve(d, id), piece); else d.pieces.unshift({ id: crypto.randomUUID(), statut: 'dispo', cree_le: new Date().toISOString(), vendu_le: null, ...piece }); }),
   statut: async (id, de, vers) => change(d => { const p = trouve(d, id); if (p.statut !== de) throw dire('absent'); p.statut = vers; p.vendu_le = vers === 'vendu' ? new Date().toISOString() : null; d.reservations = d.reservations.filter(r => r.piece_id !== id); }),

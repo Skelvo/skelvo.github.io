@@ -110,5 +110,50 @@ create policy bcv_photos_ajouter on storage.objects for insert to authenticated
 create policy bcv_photos_effacer on storage.objects for delete to authenticated
   using (bucket_id = 'bcv-photos' and (select public.bcv_est_equipe()));
 
+-- ---------- Mise à jour ----------
+-- Réservation par nom et prénom, rappel du magasin, puis garde de 48 heures.
+alter table public.bcv_pieces drop constraint bcv_pieces_vehicule_check;
+alter table public.bcv_pieces add constraint bcv_pieces_vehicule_check check (char_length(vehicule) <= 800);
+alter table public.bcv_reservations
+  add column nom text not null default '' check (char_length(nom) <= 60),
+  add column prenom text not null default '' check (char_length(prenom) <= 60),
+  add column garde_jusqu timestamptz;
+
+drop function public.bcv_reserver(uuid,text,text,text);
+-- Seule porte ouverte au public : réserver une pièce encore disponible.
+create function public.bcv_reserver(p_piece uuid, p_nom text, p_prenom text, p_garage text, p_telephone text, p_message text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare tel text := regexp_replace(coalesce(p_telephone,''), '[^0-9+]', '', 'g');
+begin
+  if char_length(btrim(coalesce(p_garage,''))) not between 2 and 80
+     or char_length(btrim(coalesce(p_nom,''))) not between 1 and 60
+     or char_length(btrim(coalesce(p_prenom,''))) not between 1 and 60
+     or tel !~ '^\+?[0-9]{9,15}$' or char_length(coalesce(p_message,'')) > 300 then
+    raise exception 'bcv_invalide';
+  end if;
+  -- Un seul passage à la fois, sinon des envois simultanés contournent les limites.
+  perform pg_advisory_xact_lock(hashtext('bcv_reserver'));
+  if (select count(*) from public.bcv_reservations where telephone = tel) >= 10
+     or (select count(*) from public.bcv_reservations where cree_le > now() - interval '1 hour') >= 40 then
+    raise exception 'bcv_trop';
+  end if;
+  update public.bcv_pieces set statut = 'reserve' where id = p_piece and statut = 'dispo';
+  if not found then raise exception 'bcv_prise'; end if;
+  insert into public.bcv_reservations (piece_id, nom, prenom, garage, telephone, message)
+    values (p_piece, btrim(p_nom), btrim(p_prenom), btrim(p_garage), tel, btrim(coalesce(p_message,'')));
+end $$;
+
+-- L'équipe a rappelé le garage : la pièce est gardée 48 heures à partir de maintenant.
+create function public.bcv_garder(p_piece uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  update public.bcv_reservations set garde_jusqu = now() + interval '48 hours' where piece_id = p_piece;
+  if not found then raise exception 'absent'; end if;
+end $$;
+revoke all on function public.bcv_reserver(uuid,text,text,text,text,text), public.bcv_garder(uuid) from public, anon, authenticated;
+grant execute on function public.bcv_reserver(uuid,text,text,text,text,text) to anon, authenticated;
+grant execute on function public.bcv_garder(uuid) to authenticated;
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

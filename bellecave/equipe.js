@@ -1,11 +1,13 @@
-import { CONFIG } from './config.js?v=4';
-import { api, ESSAI, CATEGORIES, esc, euros, visuel, urlPhoto } from './donnees.js?v=4';
+import { CONFIG } from './config.js?v=5';
+import { api, ESSAI, CATEGORIES, esc, euros, ht, vehicules, visuel, urlPhoto } from './donnees.js?v=5';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
 const jour = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const mot = t => { $('#mot').textContent = t; $('#mot').hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => { $('#mot').hidden = true; }, 4500); };
 const souci = x => { if (x.code === 'session') { if (boite.open) boite.close(); entree(); } mot(x.message); };
+
+const suivi = r => !r.garde_jusqu ? 'À rappeler' : new Date(r.garde_jusqu) < new Date() ? 'Les 48 heures sont passées' : `Gardée jusqu’au ${jour(r.garde_jusqu)}`;
 
 function entree() {
   const ok = api.connecte();
@@ -18,7 +20,7 @@ function montrer() {
   const par = s => d.pieces.filter(p => p.statut === s), somme = (l, c) => l.reduce((t, x) => t + Math.round(x[c] * 100), 0) / 100;
   const ventes = somme(par('vendu'), 'prix'), sorties = somme(d.depenses, 'montant');
   $('#solde').textContent = euros(Math.round((ventes - sorties) * 100) / 100);
-  $('#detail').textContent = `${euros(ventes)} de ventes, ${euros(sorties)} dépensés`;
+  $('#detail').textContent = `${euros(ventes)} de ventes hors taxes, ${euros(sorties)} dépensés`;
   const noms = { reserve: ['À remettre', par('reserve').length], dispo: ['En vente', par('dispo').length], vendu: ['Vendues', par('vendu').length], depenses: ['Dépenses', d.depenses.length] };
   $('#onglets').innerHTML = Object.entries(noms).map(([k, [n, c]]) => `<button type="button" data-o="${k}" aria-pressed="${k === onglet}">${n} (${c})</button>`).join('');
   document.title = `${noms.reserve[1] ? `(${noms.reserve[1]}) ` : ''}Espace équipe Bellecave`;
@@ -30,12 +32,12 @@ function montrer() {
     ? l.map(x => `<li data-id="${esc(x.id)}"><div><h3>${esc(x.libelle)}, ${euros(x.montant)}</h3><p>${jour(x.cree_le)}</p></div><div class="actions">${b('effacer', 'Retirer')}</div></li>`).join('')
     : l.map(p => {
       const r = d.reservations.find(r => r.piece_id === p.id);
-      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${euros(p.prix)}</h3>
-      ${r ? `<p class="qui"><strong>${esc(r.garage)}</strong>, <a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Réservée le ${jour(r.cree_le)}</p>` : ''}
-      <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(p.vehicule), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
-      <div class="actions">${{ reserve: b('vendu', 'Payée et remise', 0) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
+      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${ht(p.prix)}</h3>
+      ${r ? `<p class="suivi${r.garde_jusqu && new Date(r.garde_jusqu) < new Date() ? ' tard' : ''}">${suivi(r)}</p><p class="qui"><strong>${esc(r.garage)}</strong>, ${esc(r.prenom)} ${esc(r.nom)}<br><a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Demande reçue le ${jour(r.cree_le)}</p>` : ''}
+      <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(vehicules(p).join(', ')), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
+      <div class="actions">${{ reserve: (r && !r.garde_jusqu ? b('garder', 'Rappelé, garder 48 h', 0) : '') + b('vendu', 'Payée et remise', r && !r.garde_jusqu) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
     }).join('');
-  const t = { reserve: ['Aucune réservation en attente', 'Dès qu’un garage réserve une pièce, elle arrive ici avec son numéro.'], dispo: ['Rien en vente', 'Ajoutez une première pièce avec une photo et un prix.'], vendu: ['Aucune vente pour l’instant', 'Les pièces payées s’ajoutent ici et à la cagnotte.'], depenses: ['Aucune dépense', 'Notez ici les chocolats et le reste, la cagnotte se met à jour.'] }[onglet];
+  const t = { reserve: ['Aucune réservation en attente', 'Dès qu’un garage réserve une pièce, elle arrive ici avec son numéro. Rappelez-le pour confirmer.'], dispo: ['Rien en vente', 'Ajoutez une première pièce avec une photo et un prix.'], vendu: ['Aucune vente pour l’instant', 'Les pièces payées s’ajoutent ici et à la cagnotte.'], depenses: ['Aucune dépense', 'Notez ici les chocolats et le reste, la cagnotte se met à jour.'] }[onglet];
   $('#vide').hidden = !!l.length; $('#vide h2').textContent = t[0]; $('#vide p').textContent = t[1];
 }
 
@@ -58,10 +60,10 @@ function formulaire(p) {
   boite.innerHTML = `<form class="formulaire" id="piece"><div class="tete"><h2 id="titre-boite">${edite ? 'Modifier la pièce' : 'Ajouter une pièce'}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
   <label class="champ">Photos, 4 au maximum<input id="fichiers" type="file" accept="image/*" multiple></label><div class="choix" id="choix"></div>
   <label class="champ">Nom de la pièce<input name="titre" required minlength="2" maxlength="90" value="${esc(p.titre)}" placeholder="Alternateur"></label>
-  <div class="duo"><label class="champ">Prix en euros<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label></div>
+  <div class="duo"><label class="champ">Prix hors taxes, en euros<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label></div>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
-  <label class="champ">Véhicule compatible<input name="vehicule" maxlength="160" value="${esc(p.vehicule)}"></label>
+  <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="3" maxlength="800" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea></label>
   <label class="champ">À savoir<textarea name="notes" rows="3" maxlength="800">${esc(p.notes)}</textarea><small>Défaut, carton abîmé, élément manquant.</small></label>
   <p class="erreur" role="alert"></p><button class="bouton">${edite ? 'Enregistrer' : 'Mettre en vente'}</button></form>`;
   montrerPhotos(); boite.showModal();
@@ -116,6 +118,7 @@ $('#lignes').addEventListener('click', async e => {
   b.disabled = true;
   try {
     if (a === 'effacer') await api.annulerDepense(id);
+    else if (a === 'garder') { await api.garder(id); mot('Pièce gardée 48 heures.'); }
     else if (a === 'supprimer') await api.supprimer(p);
     else { await api.statut(id, p.statut, a); mot(a === 'vendu' ? `${euros(p.prix)} de plus dans la cagnotte.` : 'Pièce remise en vente.'); }
   } catch (x) { souci(x); }

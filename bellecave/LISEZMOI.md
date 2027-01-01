@@ -11,6 +11,14 @@
 4. Vérifier `config.js` : adresse du projet, clé publique, téléphone, adresse, horaires.
 5. Retirer la ligne `noindex` de `index.html` pour apparaître sur Google.
 
+## Une réservation, du début à la fin
+1. Le garage envoie prénom, nom, garage et téléphone. La pièce n'est plus réservable par les autres.
+2. L'équipe rappelle, puis touche « Rappelé, garder 48 h » dans l'espace équipe.
+3. Après 48 heures, la ligne le signale. Rien n'est remis en vente tout seul : c'est l'équipe qui décide.
+4. « Payée et remise » compte la vente et efface les coordonnées du garage.
+
+Les prix sont saisis et affichés hors taxes. Les véhicules compatibles s'écrivent un par ligne.
+
 ## Quand on modifie un fichier .js ou .css
 
 Augmenter le numéro `?v=…` partout (pages HTML et lignes `import`), sinon les visiteurs gardent l'ancienne version quelques minutes.
