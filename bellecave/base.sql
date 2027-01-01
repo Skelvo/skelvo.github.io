@@ -190,5 +190,41 @@ end $$;
 revoke all on function public.bcv_reserver(uuid,text,text,text,text,timestamptz,text) from public, anon, authenticated;
 grant execute on function public.bcv_reserver(uuid,text,text,text,text,timestamptz,text) to anon, authenticated;
 
+-- ---------- Mise à jour 3 ----------
+-- Jours fériés : le passage peut tomber après 48 heures, la garde va alors jusqu'au passage prévu.
+create or replace function public.bcv_reserver(p_piece uuid, p_nom text, p_prenom text, p_garage text, p_telephone text, p_retrait timestamptz, p_message text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare tel text := regexp_replace(coalesce(p_telephone,''), '[^0-9+]', '', 'g');
+begin
+  if char_length(btrim(coalesce(p_garage,''))) not between 2 and 80
+     or char_length(btrim(coalesce(p_nom,''))) not between 1 and 60
+     or char_length(btrim(coalesce(p_prenom,''))) not between 1 and 60
+     or tel !~ '^\+?[0-9]{9,15}$' or char_length(coalesce(p_message,'')) > 300 then
+    raise exception 'bcv_invalide';
+  end if;
+  -- Le site propose 48 heures, ou le jour ouvert suivant après un week-end prolongé ou une fermeture.
+  if p_retrait is null or p_retrait < now() - interval '30 minutes' or p_retrait > now() + interval '12 days' then
+    raise exception 'bcv_heure';
+  end if;
+  -- Un seul passage à la fois, sinon des envois simultanés contournent les limites.
+  perform pg_advisory_xact_lock(hashtext('bcv_reserver'));
+  if (select count(*) from public.bcv_reservations where telephone = tel) >= 10
+     or (select count(*) from public.bcv_reservations where cree_le > now() - interval '1 hour') >= 40 then
+    raise exception 'bcv_trop';
+  end if;
+  update public.bcv_pieces set statut = 'reserve' where id = p_piece and statut = 'dispo';
+  if not found then raise exception 'bcv_prise'; end if;
+  insert into public.bcv_reservations (piece_id, nom, prenom, garage, telephone, retrait, message)
+    values (p_piece, btrim(p_nom), btrim(p_prenom), btrim(p_garage), tel, p_retrait, btrim(coalesce(p_message,'')));
+end $$;
+
+create or replace function public.bcv_garder(p_piece uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  update public.bcv_reservations set garde_jusqu = greatest(now() + interval '48 hours', retrait + interval '2 hours') where piece_id = p_piece;
+  if not found then raise exception 'absent'; end if;
+end $$;
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

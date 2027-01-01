@@ -1,5 +1,5 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=7';
+import { CONFIG } from './config.js?v=8';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
@@ -22,6 +22,17 @@ export const DESSINS = {
 export const dessin = c => `<svg class="dessin" viewBox="0 0 100 100" aria-hidden="true">${DESSINS[c] || DESSINS.autre}</svg>`;
 export const urlPhoto = p => /^exemples\/[a-z]+\.jpg$/.test(p) ? p : ESSAI ? (/^data:image\/jpeg;base64,/.test(p) ? p : '') : `${CONFIG.base}/storage/v1/object/public/bcv-photos/${encodeURIComponent(p)}`;
 export const visuel = (p, i = 0) => p.photos[i] ? `<img src="${esc(urlPhoto(p.photos[i]))}" alt="${esc(p.titre)}" loading="lazy" decoding="async">` : dessin(p.categorie);
+
+/* Jours fériés de France, calculés pour n'importe quelle année (Pâques : méthode de Meeus). */
+const cleJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function ferie(d) {
+  const a = d.getFullYear(), g = a % 19, c = Math.floor(a / 100), b = a % 100;
+  const h = (19 * g + c - Math.floor(c / 4) - Math.floor((c - Math.floor((c + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (c % 4) + 2 * Math.floor(b / 4) - h - b % 4) % 7, m = Math.floor((g + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
+  const apres = n => cleJour(new Date(a, Math.floor(x / 31) - 1, x % 31 + 1 + n)), j = cleJour(d);
+  return ['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(j.slice(5)) || [apres(1), apres(39), apres(50)].includes(j);
+}
+export const fermeture = d => ferie(d) ? 'Férié' : (CONFIG.fermetures || []).includes(cleJour(d)) ? 'Fermé' : '';
 
 const ERREURS = {
   bcv_prise: 'Cette pièce vient d’être réservée par un autre garage.',
@@ -132,7 +143,7 @@ const essai = {
     const p = trouve(d, id); if (p.statut !== 'dispo') throw dire('bcv_prise');
     p.statut = 'reserve'; d.reservations.push({ piece_id: id, ...r, garde_jusqu: null, cree_le: new Date().toISOString() });
   }),
-  garder: async id => change(d => { const r = d.reservations.find(r => r.piece_id === id); if (!r) throw dire('absent'); r.garde_jusqu = new Date(Date.now() + 48 * 36e5).toISOString(); }),
+  garder: async id => change(d => { const r = d.reservations.find(r => r.piece_id === id); if (!r) throw dire('absent'); r.garde_jusqu = new Date(Math.max(Date.now() + 48 * 36e5, r.retrait ? +new Date(r.retrait) + 72e5 : 0)).toISOString(); }),
   equipe: async () => lireEssai(),
   enregistrer: async (piece, id) => change(d => { if (id) Object.assign(trouve(d, id), piece); else d.pieces.unshift({ id: crypto.randomUUID(), statut: 'dispo', cree_le: new Date().toISOString(), vendu_le: null, ...piece }); }),
   statut: async (id, de, vers) => change(d => { const p = trouve(d, id); if (p.statut !== de) throw dire('absent'); p.statut = vers; p.vendu_le = vers === 'vendu' ? new Date().toISOString() : null; d.reservations = d.reservations.filter(r => r.piece_id !== id); }),

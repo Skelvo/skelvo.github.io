@@ -17,6 +17,8 @@
 3. Après 48 heures, la ligne le signale. Rien n'est remis en vente tout seul : c'est l'équipe qui décide.
 4. « Payée et remise » compte la vente et efface les coordonnées du garage.
 
+Les jours fériés sont fermés automatiquement ; les autres fermetures s'ajoutent dans `config.js` (`fermetures`). Si tout est fermé pendant 48 heures, le site propose le jour ouvert suivant. Le garage doit accepter le paiement en espèces pour réserver.
+
 Les prix sont saisis et affichés hors taxes. Si le prix d'origine est rempli, le site affiche la réduction. Les véhicules compatibles s'écrivent un par ligne.
 
 ## Quand on modifie un fichier .js ou .css

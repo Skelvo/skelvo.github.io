@@ -11,4 +11,6 @@ export const CONFIG = {
     ['Samedi', '8 h à 12 h, 14 h à 17 h', [6], [['8:00', '12:00'], ['14:00', '17:00']]],
     ['Dimanche', 'Fermé', [0], []],
   ],
+  // Les jours fériés sont fermés automatiquement. Ajouter ici les autres fermetures : ['2027-08-02', '2027-08-03']
+  fermetures: [],
 };

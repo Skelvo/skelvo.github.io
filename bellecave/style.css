@@ -67,6 +67,7 @@ s{color:var(--doux)}.prix s{display:block;font-size:17px;font-weight:400;margin-
 .jours span{display:grid;justify-items:center;padding:9px 2px;border:1px solid #8a8a8a;border-radius:8px;background:var(--fond);line-height:1.25}.jours b{font-size:27px;font-weight:600}.jours small{font-size:13.5px;color:var(--doux)}
 .jours input:checked+span{background:var(--minium);border-color:#fff}.jours input:checked+span small{color:#fff}.jours input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
 .jours .ferme{cursor:default}.jours .ferme span{border-color:var(--trait);background:none;color:#8f8b85}.jours .ferme b{text-decoration:line-through}
+.accord{display:flex;gap:13px;align-items:center;padding:13px;border:1px solid #8a8a8a;border-radius:8px;cursor:pointer}.accord b{display:block;font-weight:600;font-size:17px}.accord span{font-size:15px;line-height:1.4}.accord input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--vif)}.accord:has(:checked){border-color:#fff}
 .ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-top:auto;padding-top:12px}
 .prix{font-size:27px;font-weight:500;line-height:1}.prix small,.gros small{font-size:.55em;font-weight:500;color:var(--doux)}
 .aller{background:var(--minium);color:#fff;font-weight:500;border-radius:6px;padding:8px 22px}@media(hover:hover){.carte:hover .aller{background:#d3141d}}

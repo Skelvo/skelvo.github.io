@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=7';
-import { api, ESSAI, CATEGORIES, esc, ht, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=7';
+import { CONFIG } from './config.js?v=8';
+import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, ht, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=8';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -10,8 +10,8 @@ $('#essai').hidden = !ESSAI && !CONFIG.maquette;
 const tel = CONFIG.telephone && `tel:${CONFIG.telephone.replace(/[^0-9+]/g, '')}`;
 if (tel) { $('#appel').href = tel; $('#appel').hidden = false; }
 $('#retrait').innerHTML = `${CONFIG.adresse ? `${esc(CONFIG.adresse)}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Bellecave, ' + CONFIG.adresse)}" rel="noreferrer">Itinéraire</a>` : ''}${tel ? `<br><a href="${tel}">${esc(CONFIG.telephone)}</a>` : ''}`;
-const jour = new Date().getDay();
-$('#horaires').innerHTML = (CONFIG.horaires || []).map(([j, h, n]) => `<dt>${esc(j)}${n.includes(jour) ? ' (aujourd’hui)' : ''}</dt><dd>${esc(h)}</dd>`).join('');
+const auj = new Date(), jour = fermeture(auj) ? -1 : auj.getDay();
+$('#horaires').innerHTML = (CONFIG.horaires || []).map(([j, h, n]) => `<dt>${esc(j)}${n.includes(jour) ? ' (aujourd’hui)' : ''}</dt><dd>${esc(h)}</dd>`).join('') + `<dt>Jours fériés</dt><dd>Fermé${ferie(auj) ? ', comme aujourd’hui' : ''}</dd>`;
 
 const versListe = () => $('#pieces').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 $('#recherche').addEventListener('submit', e => { e.preventDefault(); tout(); $('#cherche').blur(); versListe(); });
@@ -47,20 +47,21 @@ const minutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + 
 const heure = d => `${d.getHours()} h${d.getMinutes() ? ' ' + String(d.getMinutes()).padStart(2, '0') : ''}`;
 function passages() {
   const debut = Date.now() + 36e5, fin = Date.now() + 48 * 36e5, jours = []; // une heure d'avance, le temps du rappel
-  for (let n = 0; n < 3; n++) {
+  // Trois jours, ou plus si tout est fermé ensuite (week-end prolongé, congés) : il faut au moins un jour après aujourd'hui.
+  for (let n = 0; n < 3 || n < 11 && !jours.slice(1).some(x => x.creneaux.length); n++) {
     const j = new Date(); j.setHours(0, 0, 0, 0); j.setDate(j.getDate() + n);
-    const creneaux = [];
-    for (const [de, a] of OUVERT.find(o => o[2].includes(j.getDay()))?.[3] || []) for (let m = minutes(de); m < minutes(a); m += 30) {
-      const d = new Date(j); d.setHours(0, m); if (d >= debut && d <= fin) creneaux.push(d);
+    const ferme = fermeture(j), plages = ferme ? [] : OUVERT.find(o => o[2].includes(j.getDay()))?.[3] || [], creneaux = [];
+    for (const [de, a] of plages) for (let m = minutes(de); m < minutes(a); m += 30) {
+      const d = new Date(j); d.setHours(0, m); if (d >= debut && (n > 2 || d <= fin)) creneaux.push(d);
     }
-    jours.push({ ouvert: !!OUVERT.find(o => o[2].includes(j.getDay()))?.[3]?.length, nom: ['Aujourd’hui', 'Demain', 'Après-demain'][n], j, creneaux });
+    jours.push({ nom: ['Aujourd’hui', 'Demain', 'Après-demain'][n] || `Dans ${n} jours`, j, creneaux, motif: ferme || (!plages.length ? 'Fermé' : n ? 'Trop loin' : 'Trop tard') });
   }
   return jours;
 }
 const choixHeures = c => '<option value="">Choisir</option>' + c.map(d => `<option value="${d.toISOString()}">Vers ${heure(d)}</option>`).join('');
-const choixJour = () => `<fieldset class="jours"><legend>Quel jour passez-vous ?</legend>${passages().map(({ nom, j, creneaux, ouvert }, i) => `<label${creneaux.length ? '' : ' class="ferme"'}><input type="radio" name="jour" value="${i}" required${creneaux.length ? '' : ' disabled'}><span><small>${nom}</small><b>${j.getDate()}</b><small>${creneaux.length ? j.toLocaleDateString('fr-FR', { weekday: 'long' }) : !ouvert ? 'Fermé' : i ? 'Trop loin' : 'Trop tard'}</small></span></label>`).join('')}</fieldset>
+const choixJour = () => `<fieldset class="jours"><legend>Quel jour passez-vous ?</legend>${passages().map(({ nom, j, creneaux, motif }, i) => `<label${creneaux.length ? '' : ' class="ferme"'}><input type="radio" name="jour" value="${i}" required${creneaux.length ? '' : ' disabled'}><span><small>${nom}</small><b>${j.getDate()}</b><small>${creneaux.length ? j.toLocaleDateString('fr-FR', { weekday: 'long' }) : motif}</small></span></label>`).join('')}</fieldset>
     <label class="champ">Vers quelle heure ?<select name="retrait" id="heures" required disabled><option value="">Choisissez d’abord le jour</option></select></label>`;
-const quand = t => { const d = new Date(t); return `${passages().find(x => x.j.toDateString() === d.toDateString())?.nom.toLowerCase() || d.toLocaleDateString('fr-FR', { weekday: 'long' })} vers ${heure(d)}`; };
+const quand = t => { const d = new Date(t); const n = passages().slice(0, 2).find(x => x.j.toDateString() === d.toDateString()); return `${n ? n.nom.toLowerCase() : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} vers ${heure(d)}`; };
 
 function compatible(p) { const v = vehicules(p); return v.length ? `<p class="auto">${esc(v[0])}${v.length > 1 ? ` <b>+${v.length - 1}</b>` : ''}</p>` : ''; }
 function vide(t, d) { $('#vide').hidden = !t; $('#vide h2').textContent = t; $('#vide p').textContent = d; $('#vide button').hidden = !pieces.length; }
@@ -78,7 +79,8 @@ function ouvrir(p) {
     <label class="champ">Téléphone<input name="telephone" type="tel" required maxlength="22" autocomplete="tel" value="${esc(moi.telephone)}"></label>
     ${choixJour()}
     <label class="champ">Message, si besoin<input name="message" maxlength="300"></label>
-    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer que la pièce est bien là, puis la garde 48 heures. Vous payez au comptoir.</p></form>`}
+    <label class="accord"><input type="checkbox" name="especes" required><span><b>Paiement en espèces uniquement</b>J’ai compris : pas de carte, de chèque ni de virement.</span></label>
+    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer que la pièce est bien là, puis la garde 48 heures.</p></form>`}
   <button type="button" class="bouton clair" id="partager">Copier le lien</button></div></div>`;
   if (!fiche.open) fiche.showModal();
   history.replaceState(null, '', '#' + p.id);
@@ -104,12 +106,13 @@ fiche.addEventListener('submit', async e => {
   if (d.garage.length < 2) return void (err.textContent = 'Indiquez le nom du garage.');
   if (!/^\+?\d{9,15}$/.test(tel)) return void (err.textContent = 'Vérifiez le numéro de téléphone.');
   if (!d.retrait) return void (err.textContent = 'Choisissez le jour et l’heure de votre passage.');
-  delete d.jour; b.disabled = true; b.textContent = 'Réservation…';
+  if (!d.especes) return void (err.textContent = 'Cochez la case du paiement en espèces.');
+  delete d.jour; delete d.especes; b.disabled = true; b.textContent = 'Réservation…';
   try {
     await api.reserver(p.id, { ...d, telephone: tel });
     try { localStorage.setItem('bcv-garage', JSON.stringify({ nom: d.nom, prenom: d.prenom, garage: d.garage, telephone: d.telephone })); } catch { }
     p.statut = 'reserve'; liste();
-    if (ouverte === p) f.outerHTML = `<div role="status"><h3>Demande envoyée</h3><p>${ESSAI || CONFIG.maquette ? 'C’est une maquette : personne ne vous rappellera pour cette pièce d’exemple.' : `Le magasin vous rappelle au ${esc(d.telephone)}. Attendez son appel avant de venir : il confirme que la pièce est bien là et la garde 48 heures au nom de ${esc(d.garage)}.`}</p><p>Passage prévu : <strong>${quand(d.retrait)}</strong>.</p></div>`;
+    if (ouverte === p) f.outerHTML = `<div role="status"><h3>Demande envoyée</h3><p>${ESSAI || CONFIG.maquette ? 'C’est une maquette : personne ne vous rappellera pour cette pièce d’exemple.' : `Le magasin vous rappelle au ${esc(d.telephone)}. Attendez son appel avant de venir : il confirme que la pièce est bien là et la garde 48 heures au nom de ${esc(d.garage)}.`}</p><p>Passage prévu : <strong>${quand(d.retrait)}</strong>. Paiement en espèces uniquement.</p></div>`;
   } catch (x) {
     err.textContent = x.message; b.disabled = false; b.textContent = 'Réserver cette pièce';
     if (x.code === 'bcv_prise') { b.disabled = true; p.statut = 'reserve'; liste(); }
