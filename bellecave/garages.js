@@ -88,3 +88,16 @@ async function charger(premiere) {
 }
 charger(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
+
+// Le disque roule vers la droite quand on descend, et revient quand on remonte.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const disque = $('.disque'), haut = $('.haut'); let attente = false;
+  const rouler = () => {
+    attente = false;
+    const taille = disque.clientWidth, x = Math.min(1, Math.max(0, scrollY / haut.offsetHeight)) * taille * 1.25;
+    disque.style.transform = `translateX(${x}px)`;
+    $('#tourne').style.transform = `rotate(${x / (taille * .4255)}rad)`; // un vrai roulement : distance / rayon
+  };
+  const demander = () => { if (!attente) { attente = true; requestAnimationFrame(rouler); } };
+  addEventListener('scroll', demander, { passive: true }); addEventListener('resize', demander); rouler();
+}

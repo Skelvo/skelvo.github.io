@@ -6,26 +6,18 @@
 <title>Bellecave, pièces auto à petit prix</title>
 <meta name="description" content="Pièces auto neuves et d'occasion à petit prix, à réserver en ligne et à retirer au comptoir Bellecave.">
 <meta name="robots" content="noindex"><!-- à retirer le jour de l'ouverture officielle -->
-<meta name="theme-color" content="#b5321d">
+<meta name="theme-color" content="#bc1018">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <p class="essai" id="essai" hidden><span class="large" style="display:block">Maquette : les pièces sont des exemples, rien n’est à vendre pour l’instant.</span></p>
+<div class="blanc"><nav class="barre large"><a class="nom" href="./"><img src="logo.svg" alt="Bellecave, accueil" width="188" height="52"></a><a href="equipe.html">Espace équipe</a></nav></div>
 <header class="haut">
   <div class="large">
-    <nav class="barre"><a class="nom" href="./">Bellecave</a><a href="equipe.html">Espace équipe</a></nav>
     <div class="accueil">
-      <svg class="disque" viewBox="0 0 400 400" aria-hidden="true">
-        <defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f1ee"/><stop offset="1" stop-color="#a59d98"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5a514d"/><stop offset="1" stop-color="#2a2321"/></linearGradient></defs>
-        <circle cx="208" cy="212" r="186" fill="#8c2313"/><circle cx="200" cy="200" r="186" fill="#7d746f"/><circle cx="197" cy="197" r="183" fill="url(#a)"/>
-        <g fill="none" stroke="#c4bcb7" stroke-width="1.5"><circle cx="197" cy="197" r="172"/><circle cx="197" cy="197" r="146"/><circle cx="197" cy="197" r="118"/></g>
-        <g fill="none" stroke="#4a413d" stroke-width="11" stroke-linecap="round"><circle cx="197" cy="197" r="160" stroke-dasharray="0 41.89"/><circle cx="197" cy="197" r="133" stroke-dasharray="0 34.82" transform="rotate(7.5 197 197)"/><circle cx="197" cy="197" r="107" stroke-dasharray="0 28.01"/></g>
-        <circle cx="200" cy="201" r="88" fill="#7d746f"/><circle cx="197" cy="197" r="86" fill="url(#b)"/><circle cx="197" cy="197" r="76" fill="none" stroke="#776d68" stroke-width="2"/>
-        <circle cx="197" cy="197" r="54" fill="none" stroke="#d8d1cc" stroke-width="17" stroke-linecap="round" stroke-dasharray="0 67.86"/><circle cx="197" cy="197" r="54" fill="none" stroke="#2a2321" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 67.86"/>
-        <circle cx="197" cy="197" r="27" fill="#b5321d"/><circle cx="197" cy="197" r="27" fill="none" stroke="#1c1715" stroke-width="4"/>
-      </svg>
+      <div class="disque" aria-hidden="true"><img id="tourne" src="disque.webp" alt="" width="1200" height="1200"><span></span><img src="etrier.webp" alt="" width="1200" height="1200"></div>
       <h1>Des pièces auto à petit prix</h1>
-      <p>Neuves ou d’occasion, à réserver en ligne et à retirer au comptoir.</p>
+      <p>Des pièces qui dorment chez nous, à prix cassé pour vous. Réservez en ligne, retirez au comptoir.</p>
       <label class="cherche"><span class="cache">Chercher une pièce</span><input id="cherche" type="search" placeholder="Référence, pièce ou véhicule" autocomplete="off"></label>
     </div>
   </div>
@@ -40,7 +32,7 @@
   <div><h2>Comment ça marche</h2><p>Réservez la pièce avec le nom du garage et un téléphone. Vous payez sur place, quand vous venez la chercher.</p></div>
   <div><h2>Retrait au comptoir</h2><p id="retrait">Bellecave</p></div>
   <div><h2>Vos coordonnées</h2><p>Elles servent seulement à cette réservation. L’équipe est seule à les voir, et elles sont effacées dès que la pièce est vendue ou remise en vente.</p></div>
-</div></footer>
+</div><div class="large credits"><a href="credits.html">Crédits photo</a></div></footer>
 <dialog id="fiche" aria-labelledby="titre-fiche"></dialog>
 <script type="module" src="garages.js"></script>
 </body>

@@ -17,7 +17,7 @@ export const DESSINS = {
   autre: '<circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="10"/><circle cx="50" cy="50" r="33" stroke-dasharray="13 12.9" stroke-width="12"/>',
 };
 export const dessin = c => `<svg class="dessin" viewBox="0 0 100 100" aria-hidden="true">${DESSINS[c] || DESSINS.autre}</svg>`;
-export const urlPhoto = p => ESSAI ? (/^data:image\/jpeg;base64,/.test(p) ? p : '') : `${CONFIG.base}/storage/v1/object/public/bcv-photos/${encodeURIComponent(p)}`;
+export const urlPhoto = p => /^exemples\/[a-z]+\.jpg$/.test(p) ? p : ESSAI ? (/^data:image\/jpeg;base64,/.test(p) ? p : '') : `${CONFIG.base}/storage/v1/object/public/bcv-photos/${encodeURIComponent(p)}`;
 export const visuel = (p, i = 0) => p.photos[i] ? `<img src="${esc(urlPhoto(p.photos[i]))}" alt="${esc(p.titre)}" loading="lazy">` : dessin(p.categorie);
 
 const ERREURS = {
@@ -97,18 +97,19 @@ const nuage = {
 };
 
 /* ---------- Mode essai ---------- */
-const CLE_ESSAI = 'bcv-essai';
+const CLE_ESSAI = 'bcv-essai-2';
+const PHOTOS = ['disque', 'alternateur', 'retroviseur', 'filtre', 'amortisseur', 'phare', 'courroie'];
 const exemples = () => {
   const l = [
-    ['Disques de frein avant, la paire', 'freinage', 'neuf', 25, 'Exemple A', 'EX-1001', 'Citadine, 280 mm', 'Carton abîmé, disques jamais montés.'],
+    ['Disque de frein avant', 'freinage', 'neuf', 25, 'Exemple A', 'EX-1001', 'Citadine, 280 mm', 'Carton abîmé, disque jamais monté.'],
     ['Alternateur', 'electricite', 'occasion', 40, 'Exemple B', 'EX-2044', 'Diesel 1.5, 2012 à 2018', 'Démonté sur un véhicule qui roulait.'],
-    ['Rétroviseur droit électrique', 'carrosserie', 'occasion', 15, '', 'EX-3310', 'Berline 5 portes', 'Coque à repeindre, glace intacte.'],
-    ['Lot de 4 filtres à huile', 'filtration', 'neuf', 8, 'Exemple A', 'EX-4007', 'Essence 1.2', ''],
+    ['Rétroviseur électrique', 'carrosserie', 'occasion', 15, '', 'EX-3310', 'Berline 5 portes', 'Glace intacte, moteur testé.'],
+    ['Filtre à huile', 'filtration', 'neuf', 8, 'Exemple A', 'EX-4007', 'Essence 1.2', ''],
     ['Amortisseur arrière', 'suspension', 'neuf', 18, 'Exemple C', 'EX-5120', 'Utilitaire', 'Vendu seul, erreur de commande.'],
-    ['Phare avant gauche', 'eclairage', 'occasion', 30, '', 'EX-6098', 'Citadine, 2015 à 2019', 'Une petite rayure sur la vitre.'],
-    ['Kit de distribution', 'moteur', 'neuf', 45, 'Exemple B', 'EX-7201', 'Diesel 1.6', 'Boîte ouverte, kit complet.'],
+    ['Phare avant', 'eclairage', 'occasion', 30, '', 'EX-6098', 'Citadine, 2015 à 2019', 'Une petite rayure sur la vitre.'],
+    ['Courroie de distribution', 'moteur', 'neuf', 12, 'Exemple B', 'EX-7201', 'Diesel 1.6', 'Jamais montée, emballage perdu.'],
   ];
-  const pieces = l.map(([titre, categorie, etat, prix, marque, reference, vehicule, notes], i) => ({ id: 'ex' + i, titre, categorie, etat, prix, marque, reference, vehicule, notes, photos: [], statut: i === 4 ? 'reserve' : 'dispo', cree_le: new Date(Date.now() - i * 7e7).toISOString(), vendu_le: null }));
+  const pieces = l.map(([titre, categorie, etat, prix, marque, reference, vehicule, notes], i) => ({ id: 'ex' + i, titre, categorie, etat, prix, marque, reference, vehicule, notes, photos: [`exemples/${PHOTOS[i]}.jpg`], statut: i === 4 ? 'reserve' : 'dispo', cree_le: new Date(Date.now() - i * 7e7).toISOString(), vendu_le: null }));
   return { pieces, reservations: [{ piece_id: 'ex4', garage: 'Garage exemple', telephone: '0555555555', message: 'Je passe demain matin.', cree_le: new Date().toISOString() }], depenses: [] };
 };
 const lireEssai = () => { try { const d = JSON.parse(localStorage.getItem(CLE_ESSAI)); if (d?.pieces) return d; } catch { } return exemples(); };
