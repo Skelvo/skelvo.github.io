@@ -51,10 +51,11 @@ Deno.serve(async (req) => {
         bilan.envoyes++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode ?? 0;
-        if (code === 404 || code === 410) { // appli supprimée du téléphone
+        const motif = String((e as { body?: string }).body ?? (e as Error).message);
+        if (code === 404 || code === 410 || (code === 400 && /BadWebPushToken|BadDeviceToken/.test(motif))) { // appli supprimée du téléphone
           await db.from("bcv_alertes").delete().eq("endpoint", a.endpoint);
           bilan.retires++;
-        } else { bilan.rates.push(code); console.log("envoi", code, (e as Error).message); }
+        } else { bilan.rates.push(code); console.log("envoi", code, motif); }
       }
     }));
     return rend(bilan);
