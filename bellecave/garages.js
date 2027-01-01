@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=9';
-import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=9';
+import { CONFIG } from './config.js?v=10';
+import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=10';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -80,7 +80,8 @@ function ouvrir(p) {
     ${choixJour()}
     <label class="champ">Message, si besoin<input name="message" maxlength="300"></label>
     <label class="accord"><input type="checkbox" name="especes" required><span><b>Paiement en espèces uniquement</b>J’ai compris : pas de carte, de chèque ni de virement.</span></label>
-    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer que la pièce est bien là, puis la garde 48 heures.</p></form>`}
+    <label class="accord"><input type="checkbox" name="conditions" required><span><b>J’achète pour mon garage</b>J’ai lu et j’accepte les <a href="conditions.html" target="_blank" rel="noopener">conditions de vente</a>.</span></label>
+    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer que la pièce est bien là, puis la garde 48 heures. Vos coordonnées servent seulement à cette réservation : <a href="mentions.html#donnees" target="_blank" rel="noopener">vos données et vos droits</a>.</p></form>`}
   <button type="button" class="bouton clair" id="partager">Copier le lien</button></div></div>`;
   if (!fiche.open) fiche.showModal();
   history.replaceState(null, '', '#' + p.id);
@@ -107,7 +108,8 @@ fiche.addEventListener('submit', async e => {
   if (!/^\+?\d{9,15}$/.test(tel)) return void (err.textContent = 'Vérifiez le numéro de téléphone.');
   if (!d.retrait) return void (err.textContent = 'Choisissez le jour et l’heure de votre passage.');
   if (!d.especes) return void (err.textContent = 'Cochez la case du paiement en espèces.');
-  delete d.jour; delete d.especes; b.disabled = true; b.textContent = 'Réservation…';
+  if (!d.conditions) return void (err.textContent = 'Cochez la case des conditions de vente.');
+  delete d.jour; delete d.especes; delete d.conditions; b.disabled = true; b.textContent = 'Réservation…';
   try {
     await api.reserver(p.id, { ...d, telephone: tel });
     try { localStorage.setItem('bcv-garage', JSON.stringify({ nom: d.nom, prenom: d.prenom, garage: d.garage, telephone: d.telephone })); } catch { }

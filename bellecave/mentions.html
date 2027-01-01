@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mentions légales et données personnelles, Bellecave</title><meta name="robots" content="noindex"><meta name="theme-color" content="#141414"><link rel="stylesheet" href="style.css?v=10"></head>
+<body><header class="site"><nav class="barre large"><a class="nom" href="./"><img src="logo-clair.svg" alt="Bellecave, accueil" width="188" height="52"></a><a href="./">Voir les pièces</a></nav></header>
+<main class="large texte-long"><h1>Mentions légales et données personnelles</h1>
+<p class="projet"><strong>Version de travail.</strong> Ce site est une maquette. Ce texte doit être validé par la direction avant toute vente. Les passages <mark>surlignés</mark> restent à compléter ou à confirmer.</p>
+<h2>Qui publie ce site</h2>
+<p>Maquette réalisée par Skelvo, éditeur du domaine skelvo.fr (<a href="../mentions-legales.html">mentions légales de skelvo.fr</a>).</p>
+<p>À l’ouverture, l’éditeur sera : <mark>nom de la société, forme juridique, capital, adresse du siège, numéro SIREN et RCS, numéro de TVA, adresse e-mail, téléphone et nom du directeur de la publication</mark>.</p>
+<p>Le nom et le logo Bellecave appartiennent à l’entreprise. <mark>Accord écrit de la direction à obtenir.</mark></p>
+<h2>Hébergement</h2>
+<ul><li>Pages du site : GitHub, Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, États-Unis. <mark>Téléphone à ajouter.</mark></li><li>Base de données et photos des pièces : Supabase, serveurs à Francfort, en Allemagne.</li></ul>
+<h2 id="donnees">Vos données personnelles</h2>
+<p>Responsable : <mark>l’entité qui vend, avec une adresse e-mail de contact</mark>.</p>
+<dl class="infos-donnees"><dt>Ce qu’on demande</dt><dd>Prénom, nom, garage, téléphone, jour et heure de passage. Tout est nécessaire pour réserver. Le message est facultatif.</dd>
+<dt>Pourquoi</dt><dd>Vous rappeler, garder la pièce et préparer votre passage. C’est nécessaire pour répondre à votre demande et conclure la vente. Pas de publicité, pas de revente.</dd>
+<dt>Qui les voit</dt><dd>L’équipe du magasin qui gère les pièces. GitHub et Supabase hébergent le site et la base. L’alerte envoyée aux téléphones de l’équipe contient la pièce, le nom du garage et l’heure de passage. Elle est chiffrée et passe par le service de notification du téléphone, celui d’Apple ou de Google par exemple.</dd>
+<dt>Combien de temps</dt><dd>Jusqu’à la vente ou la remise en vente de la pièce. Vos coordonnées sont alors effacées de la base. <mark>Les factures se gardent à part, selon les règles comptables.</mark></dd>
+<dt>Vos droits</dt><dd>Vous pouvez demander à voir, corriger ou effacer vos données, à en limiter l’usage ou à en recevoir une copie. Appelez le 05 59 46 30 60. Vous pouvez aussi faire une réclamation à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</dd></dl>
+<h2>Cookies</h2>
+<p>Le site n’utilise ni cookie publicitaire ni mesure d’audience. Après une réservation, votre navigateur garde vos coordonnées sur votre appareil pour préremplir la suivante. Vous pouvez les effacer ici :</p>
+<p><button type="button" class="bouton clair" id="oublier">Effacer mes coordonnées de cet appareil</button> <span id="oubli" role="status"></span></p>
+<p>L’espace équipe garde aussi la connexion sur l’appareil, jusqu’à la déconnexion.</p>
+<h2>Images</h2>
+<p>Voir les <a href="credits.html">crédits photo</a>.</p>
+<p class="petit">Version du 1er janvier 2027. Voir aussi les <a href="conditions.html">conditions de vente</a>.</p>
+<script>document.getElementById('oublier').addEventListener('click',function(){try{localStorage.removeItem('bcv-garage')}catch(e){}document.getElementById('oubli').textContent='C’est effacé.'})</script>
+</main></body></html>
