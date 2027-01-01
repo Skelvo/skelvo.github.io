@@ -383,5 +383,29 @@ end $$;
 revoke all on function public.bcv_reveiller(), public.bcv_fiches_a_faire(), public.bcv_fiche_ranger(text, text, text, text, text, boolean, text, text[]), public.bcv_fiche(text, text, text, boolean), public.bcv_cle_remplir(text) from public, anon, authenticated;
 grant execute on function public.bcv_fiche(text, text, text, boolean), public.bcv_cle_remplir(text) to authenticated;
 
+-- ---------- Mise à jour 7 ----------
+-- Une fois par semaine : demander les codes de Scanette (lecture seule), puis les ranger dix minutes après.
+create function public.bcv_catalogue_maj(p_etape text) returns text language plpgsql security definer set search_path to '' as $$
+declare ids bigint[]; bons int; n int;
+begin
+  if p_etape = 'demander' then
+    select array_agg(net.http_get(url := 'https://crlajjxiztvlkveitjpy.supabase.co/rest/v1/catalog?select=code,ref&order=code&limit=1000&offset=' || g, headers := '{"apikey":"sb_publishable_xxdT_igdGriNkQeM28vhzQ_6q3AI7SU"}'::jsonb, timeout_milliseconds := 30000)) into ids from generate_series(0, 24000, 1000) g;
+    insert into public.bcv_interne (nom, valeur) values ('catalogue_demande', ids::text) on conflict (nom) do update set valeur = excluded.valeur;
+    return 'demandé';
+  end if;
+  select valeur::bigint[] into ids from public.bcv_interne where nom = 'catalogue_demande';
+  select count(*) into bons from net._http_response where id = any(ids) and status_code = 200;
+  insert into public.bcv_catalogue (code, ref)
+    select distinct on (trim(x ->> 'code')) trim(x ->> 'code'), trim(x ->> 'ref') from net._http_response r, jsonb_array_elements(r.content::jsonb) x
+    where r.id = any(ids) and r.status_code = 200 and char_length(trim(x ->> 'code')) between 1 and 40 and char_length(trim(x ->> 'ref')) between 1 and 80 order by 1
+    on conflict (code) do update set ref = excluded.ref where public.bcv_catalogue.ref is distinct from excluded.ref;
+  get diagnostics n = row_count;
+  insert into public.bcv_interne (nom, valeur) values ('catalogue_maj', now() || ' : ' || bons || ' pages lues, ' || n || ' codes nouveaux ou changés') on conflict (nom) do update set valeur = excluded.valeur;
+  return bons || ' pages, ' || n || ' codes';
+end $$;
+revoke all on function public.bcv_catalogue_maj(text) from public, anon, authenticated;
+select cron.schedule('bcv-catalogue-demander', '12 4 * * 1', $$select public.bcv_catalogue_maj('demander')$$);
+select cron.schedule('bcv-catalogue-ranger', '22 4 * * 1', $$select public.bcv_catalogue_maj('ranger')$$);
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

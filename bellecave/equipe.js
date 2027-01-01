@@ -1,6 +1,6 @@
-import { CONFIG } from './config.js?v=13';
-import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=13';
-import { scanner, arreter, chercherCode, famille, estCode } from './scan.js?v=13';
+import { CONFIG } from './config.js?v=14';
+import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=14';
+import { scanner, arreter, formes, famille, estCode } from './scan.js?v=14';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -158,9 +158,9 @@ async function demarrerScan() {
 }
 async function parCode(code) {
   const f = $('#piece'), z = $('#reprise'); z.textContent = `Code ${code} : recherche…`;
-  let ref; try { ref = await chercherCode(code, api.referenceDe); } catch { if (f.isConnected) z.textContent = `Code ${code} lu, mais Scanette ne répond pas. Écrivez la référence.`; return; }
+  let ref; try { ref = await api.referenceDe(formes(code)); } catch (x) { if (x.code === 'session') souci(x); else if (f.isConnected) z.textContent = `Code ${code} lu, mais la base ne répond pas. Écrivez la référence.`; return; }
   if (!f.isConnected) return;
-  if (!ref) { if (estCode(f.reference.value)) f.reference.value = ''; lienRecherche(); z.textContent = `Le code ${code} n’est pas dans Scanette. Écrivez la référence de l’étiquette.`; return; }
+  if (!ref) { if (estCode(f.reference.value)) f.reference.value = ''; lienRecherche(); z.textContent = `Le code ${code} n’est pas dans la base. Écrivez la référence de l’étiquette.`; return; }
   f.reference.value = ref; reprendre(); const connue = z.textContent, q = famille(code, ref);
   for (const c of ['titre', 'marque']) if (!f[c].value.trim() && q[c]) f[c].value = q[c];
   if (f.categorie.value === 'autre' && q.categorie) f.categorie.value = q.categorie;
