@@ -13,5 +13,5 @@
 
 ## Quand on modifie un fichier .js ou .css
 
-Augmenter le numéro `?v=3` partout (pages HTML et lignes `import`), sinon les visiteurs gardent l'ancienne version quelques minutes.
+Augmenter le numéro `?v=…` partout (pages HTML et lignes `import`), sinon les visiteurs gardent l'ancienne version quelques minutes.
 Les images du dossier `3d/` sont des rendus faits pour ce site, sans crédit à citer.

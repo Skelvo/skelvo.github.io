@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=3';
-import { api, ESSAI, CATEGORIES, esc, euros, sansAccent, visuel, urlPhoto } from './donnees.js?v=3';
+import { CONFIG } from './config.js?v=4';
+import { api, ESSAI, CATEGORIES, esc, euros, sansAccent, visuel, urlPhoto } from './donnees.js?v=4';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -13,7 +13,7 @@ $('#retrait').innerHTML = `<strong>Bellecave</strong>${CONFIG.adresse ? `<br>${e
 const jour = new Date().getDay();
 $('#horaires').innerHTML = (CONFIG.horaires || []).map(([j, h, n]) => `<dt${n.includes(jour) ? ' class="jour"' : ''}>${esc(j)}${n.includes(jour) ? ' (aujourd’hui)' : ''}</dt><dd>${esc(h)}</dd>`).join('');
 
-const RAYONS = { freinage: 'freinage', moteur: 'piston', suspension: 'ressort', filtration: 'filtre', electricite: 'batterie', eclairage: 'ampoule', carrosserie: 'retro' };
+const RAYONS = { freinage: 'freinage', moteur: 'piston', suspension: 'ressort-rouge', filtration: 'filtre', electricite: 'batterie', eclairage: 'ampoule', carrosserie: 'retro' };
 function rayons() {
   $('#rayons').innerHTML = Object.entries(RAYONS).map(([c, img]) => {
     const n = pieces.filter(p => p.categorie === c && p.statut === 'dispo').length;
@@ -104,26 +104,38 @@ async function charger(premiere) {
 charger(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 
-// Le disque roule vers la droite quand on descend, et revient quand on remonte.
-// Il glisse vers sa position à chaque image au lieu de suivre le scroll, saccadé sur téléphone.
+// Les pièces en 3D bougent avec le scroll. On lisse une seule valeur, la position de la page,
+// et chaque pièce en déduit la sienne : c'est ce qui reste fluide sur téléphone.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const disque = $('.disque'), roue = $('#tourne');
-  let taille, course, place = 0, avant = 0, actif = false;
-  const cible = () => Math.min(1, Math.max(0, scrollY / course)) * taille * 1.25;
+  const disque = $('.disque'), roue = $('#tourne'), [ressort, piston, roulement] = document.querySelectorAll('.vol img');
+  let taille, course, vol, cases = [], page = scrollY, avant = 0, actif = false;
+  // -1 : le bloc entre par le bas de l'écran, 0 : au milieu, 1 : il sort par le haut
+  const passage = b => Math.max(-1, Math.min(1, (page + innerHeight / 2 - b.milieu) / ((innerHeight + b.haut) / 2)));
+  const bloc = e => { const r = e.getBoundingClientRect(); return { milieu: r.top + scrollY + r.height / 2, haut: r.height, large: r.width }; };
   const poser = () => {
-    disque.style.transform = `translate3d(${place}px,0,0)`;
-    roue.style.transform = `rotate(${place / (taille * .4255)}rad)`; // un vrai roulement : distance / rayon
+    const x = Math.min(1, Math.max(0, page / course)) * taille * 1.25;
+    disque.style.transform = `translate3d(${x}px,0,0)`;
+    roue.style.transform = `rotate(${x / (taille * .4255)}rad)`; // un vrai roulement : distance / rayon
+    for (const c of cases) { const p = passage(c); if (Math.abs(p) < 1) c.img.style.transform = `translate3d(${-p * 12}px,${-p * 34}px,0) rotate(${p * 16}deg)`; }
+    const p = passage(vol), l = vol.large;
+    if (Math.abs(p) < 1) {
+      ressort.style.transform = `translate3d(0,${-p * l * .06}px,0) rotate(-27deg) scaleY(${.84 + .26 * Math.cos(p * 7)}) rotate(27deg)`; // se comprime dans son axe
+      const c = Math.sin(p * 6) * l * .07; piston.style.transform = `translate3d(${c * .45}px,${-c}px,0)`; // coulisse dans son axe
+      roulement.style.transform = `translate3d(${p * l * .2}px,0,0) rotate(${p * 110}deg)`;
+    }
   };
   const image = t => {
-    const but = cible(); place += (but - place) * (1 - Math.exp(-Math.min(50, t - avant) / 90)); avant = t;
-    if (Math.abs(but - place) < .2) { place = but; actif = false; } else requestAnimationFrame(image);
+    page += (scrollY - page) * (1 - Math.exp(-Math.min(50, t - avant) / 90)); avant = t;
+    if (Math.abs(scrollY - page) < .2) { page = scrollY; actif = false; } else requestAnimationFrame(image);
     poser();
   };
   const lancer = () => { if (!actif) { actif = true; avant = performance.now() - 16; requestAnimationFrame(image); } };
-  const mesurer = () => { taille = disque.offsetWidth; course = $('.haut').offsetHeight; };
-  // Mesuré seulement quand la largeur change : la barre du navigateur mobile déclenche « resize » en plein scroll.
-  let largeur = innerWidth;
-  mesurer(); place = cible(); poser();
+  const mesurer = () => {
+    taille = disque.offsetWidth; course = $('.haut').offsetHeight; vol = bloc($('.vol'));
+    cases = [...document.querySelectorAll('#rayons button')].map(b => ({ ...bloc(b), img: b.querySelector('img') }));
+    poser();
+  };
+  // Se déclenche quand la page change de hauteur (annonces chargées, filtre) ou de largeur, pas pendant le scroll.
+  new ResizeObserver(mesurer).observe(document.body);
   addEventListener('scroll', lancer, { passive: true });
-  addEventListener('resize', () => { if (innerWidth !== largeur) { largeur = innerWidth; mesurer(); lancer(); } });
 }

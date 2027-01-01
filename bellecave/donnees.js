@@ -1,5 +1,5 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=3';
+import { CONFIG } from './config.js?v=4';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
