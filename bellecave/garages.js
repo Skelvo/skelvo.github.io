@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js';
-import { api, ESSAI, CATEGORIES, esc, euros, sansAccent, visuel, urlPhoto } from './donnees.js';
+import { CONFIG } from './config.js?v=3';
+import { api, ESSAI, CATEGORIES, esc, euros, sansAccent, visuel, urlPhoto } from './donnees.js?v=3';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -7,8 +7,23 @@ const serre = t => sansAccent(t).replace(/[^a-z0-9]/g, '');
 const lireMoi = () => { try { return JSON.parse(localStorage.getItem('bcv-garage')) || {}; } catch { return {}; } };
 
 $('#essai').hidden = !ESSAI && !CONFIG.maquette;
-$('#retrait').innerHTML = ['Bellecave', CONFIG.adresse, CONFIG.horaires].filter(Boolean).map(esc).join('<br>')
-  + (CONFIG.telephone ? `<br><a href="tel:${esc(CONFIG.telephone.replace(/[^0-9+]/g, ''))}">${esc(CONFIG.telephone)}</a>` : '');
+const tel = CONFIG.telephone && `tel:${CONFIG.telephone.replace(/[^0-9+]/g, '')}`;
+if (tel) { $('#appel').href = tel; $('#appel').textContent = CONFIG.telephone; $('#appel').hidden = false; }
+$('#retrait').innerHTML = `<strong>Bellecave</strong>${CONFIG.adresse ? `<br>${esc(CONFIG.adresse)}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Bellecave, ' + CONFIG.adresse)}" rel="noreferrer">Itinéraire</a>` : ''}${tel ? `<br><a href="${tel}">${esc(CONFIG.telephone)}</a>` : ''}`;
+const jour = new Date().getDay();
+$('#horaires').innerHTML = (CONFIG.horaires || []).map(([j, h, n]) => `<dt${n.includes(jour) ? ' class="jour"' : ''}>${esc(j)}${n.includes(jour) ? ' (aujourd’hui)' : ''}</dt><dd>${esc(h)}</dd>`).join('');
+
+const RAYONS = { freinage: 'freinage', moteur: 'piston', suspension: 'ressort', filtration: 'filtre', electricite: 'batterie', eclairage: 'ampoule', carrosserie: 'retro' };
+function rayons() {
+  $('#rayons').innerHTML = Object.entries(RAYONS).map(([c, img]) => {
+    const n = pieces.filter(p => p.categorie === c && p.statut === 'dispo').length;
+    return `<button type="button" class="r-${c}" data-rayon="${c}" aria-pressed="${categorie === c}"><strong>${CATEGORIES[c]}</strong><span>${n ? `${n} pièce${n > 1 ? 's' : ''}` : 'Bientôt'}</span><img src="3d/${img}.webp" alt="" width="640" height="640" loading="lazy"></button>`;
+  }).join('');
+}
+$('#rayons').addEventListener('click', e => { const b = e.target.closest('[data-rayon]'); if (!b) return; categorie = b.dataset.rayon; etat = ''; $('#cherche').value = ''; filtres(); liste(); versListe(); });
+const versListe = () => $('#pieces').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+$('#recherche').addEventListener('submit', e => { e.preventDefault(); categorie = etat = ''; filtres(); liste(); $('#cherche').blur(); versListe(); });
+$('#tri').addEventListener('change', () => liste());
 
 function filtres() {
   const presentes = Object.keys(CATEGORIES).filter(c => c === categorie || pieces.some(p => p.categorie === c));
@@ -22,12 +37,12 @@ function liste() {
     if (categorie && p.categorie !== categorie || etat && p.etat !== etat) return false;
     const t = sansAccent([p.titre, p.marque, p.reference, p.vehicule, p.notes, CATEGORIES[p.categorie]].join(' '));
     return mots.every(m => t.includes(m)) || ref.length > 2 && serre(p.reference).includes(ref);
-  }).sort((a, b) => (a.statut === 'reserve') - (b.statut === 'reserve'));
+  }).sort((a, b) => (a.statut === 'reserve') - (b.statut === 'reserve') || ($('#tri').value === 'prix' ? a.prix - b.prix : 0));
   $('#compte').textContent = vues.length ? `${vues.length} pièce${vues.length > 1 ? 's' : ''}` : '';
   $('#grille').innerHTML = vues.map(p => `<li><button type="button" class="carte${p.statut === 'reserve' ? ' prise' : ''}" data-id="${esc(p.id)}">
-    <div class="image">${visuel(p)}<span class="prix">${euros(p.prix)}</span></div>
-    <h3>${esc(p.titre)}</h3><p>${esc(p.vehicule)}</p>${p.reference ? `<p>Réf. ${esc(p.reference)}</p>` : ''}
-    <p class="etat">${ETATS[p.etat]}${p.statut === 'reserve' ? ', déjà réservée' : ''}</p></button></li>`).join('');
+    <div class="image">${visuel(p)}<span class="etat ${p.etat}">${ETATS[p.etat]}</span></div>
+    <div class="bas"><h3>${esc(p.titre)}</h3><p>${esc(p.vehicule)}</p>${p.reference ? `<p>Réf. ${esc(p.reference)}</p>` : ''}
+    <div class="ligne"><span class="prix">${euros(p.prix)}</span><span class="aller">${p.statut === 'reserve' ? 'Déjà réservée' : 'Réserver'}</span></div></div></button></li>`).join('');
   vide(vues.length ? '' : pieces.length ? 'Aucune pièce ne correspond' : 'Rien en vente pour l’instant', pieces.length ? 'Essayez une autre référence ou retirez un filtre.' : 'De nouvelles pièces arrivent régulièrement, repassez bientôt.');
 }
 function vide(t, d) { $('#vide').hidden = !t; $('#vide h2').textContent = t; $('#vide p').textContent = d; }
@@ -78,11 +93,11 @@ $('#filtres').addEventListener('click', e => {
   if (type === 'tout') categorie = etat = ''; else if (type === 'etat') etat = etat === v ? '' : v; else categorie = categorie === v ? '' : v;
   filtres(); liste(); $(`#filtres [data-type="${type}"][data-v="${v}"]`)?.focus();
 });
-$('#cherche').addEventListener('input', liste);
+$('#cherche').addEventListener('input', () => liste());
 $('#grille').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) ouvrir(pieces.find(p => p.id === b.dataset.id)); });
 
 async function charger(premiere) {
-  try { const l = await api.pieces(); if (ouverte) return; pieces = l; filtres(); liste(); }
+  try { const l = await api.pieces(); if (ouverte) return; pieces = l; rayons(); filtres(); liste(); }
   catch (x) { if (premiere) { $('#compte').textContent = ''; vide('Les pièces ne s’affichent pas', x.message); } return; }
   if (premiere && location.hash.length > 1) { const p = pieces.find(p => p.id === location.hash.slice(1)); if (p) ouvrir(p); else { $('#compte').textContent = 'La pièce de ce lien n’est plus en vente. Voici les autres.'; } }
 }

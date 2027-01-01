@@ -6,34 +6,54 @@
 <title>Bellecave, pièces auto à petit prix</title>
 <meta name="description" content="Pièces auto neuves et d'occasion à petit prix, à réserver en ligne et à retirer au comptoir Bellecave.">
 <meta name="robots" content="noindex"><!-- à retirer le jour de l'ouverture officielle -->
-<meta name="theme-color" content="#bc1018">
-<link rel="stylesheet" href="style.css?v=2">
+<meta name="theme-color" content="#1e1e1e">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <p class="essai" id="essai" hidden><span class="large" style="display:block">Maquette : les pièces sont des exemples, rien n’est à vendre pour l’instant.</span></p>
-<div class="blanc"><nav class="barre large"><a class="nom" href="./"><img src="logo.svg" alt="Bellecave, accueil" width="188" height="52"></a><a href="equipe.html">Espace équipe</a></nav></div>
-<header class="haut">
-  <div class="large">
-    <div class="accueil">
-      <div class="disque" aria-hidden="true"><img id="tourne" src="disque.webp" srcset="disque-720.webp 720w, disque.webp 1200w" sizes="(max-width:640px) 360px, (max-width:900px) 440px, 620px" alt="" width="1200" height="1200"><img src="reflet.webp" alt="" width="720" height="720"><img src="etrier.webp" srcset="etrier-720.webp 720w, etrier.webp 1200w" sizes="(max-width:640px) 360px, (max-width:900px) 440px, 620px" alt="" width="1200" height="1200"></div>
+<header class="site"><div class="large barre">
+  <a class="nom" href="./"><img src="logo.svg" alt="Bellecave, accueil" width="188" height="52"></a>
+  <nav><a href="#pieces">Les pièces</a><a href="#infos">Venir nous voir</a><a href="equipe.html">Espace équipe</a></nav>
+  <a class="bouton tel" id="appel" hidden></a>
+</div></header>
+
+<section class="haut">
+  <svg class="arc" viewBox="2.9 4.8 394.8 108.8" preserveAspectRatio="none" aria-hidden="true"><path d="M371.1 104.8C370.4 104.5 370.7 103.7 372.7 100.8C373.5 99.6 374.4 98.2 374.8 97.5C375.2 96.8 375.7 96.0 376.0 95.6C377.7 92.8 379.0 86.3 378.6 82.1C378.3 78.1 376.4 73.6 373.4 69.8C373.1 69.4 372.2 68.2 371.4 67.2C370.6 66.0 369.6 64.9 369.1 64.5C368.6 64.0 367.5 63.0 366.6 62.2C363.6 59.5 360.0 56.9 354.6 53.7C353.1 52.8 350.9 51.4 349.7 50.6C347.2 49.0 346.8 48.8 345.4 48.2C344.9 48.0 343.7 47.5 342.8 47.0C341.8 46.5 340.5 45.9 339.8 45.6C339.1 45.3 337.7 44.7 336.8 44.2C334.8 43.2 332.0 42.1 329.8 41.3C329.0 41.0 327.0 40.3 325.5 39.6C322.9 38.6 321.9 38.2 316.6 36.4C312.2 34.9 305.0 32.6 303.2 32.2C302.2 31.9 300.6 31.5 299.8 31.2C298.9 31.0 297.4 30.6 296.4 30.4C295.4 30.2 293.6 29.8 292.5 29.4C288.7 28.4 282.3 26.9 280.1 26.5C279.2 26.4 278.1 26.1 277.6 26.0C275.8 25.5 272.6 24.9 270.7 24.6C269.7 24.4 268.1 24.1 267.3 23.9C266.5 23.8 265.2 23.5 264.4 23.4C263.6 23.3 262.2 23.1 261.2 22.9C258.1 22.2 249.6 20.9 244.2 20.3C238.1 19.6 237.0 19.5 235.7 19.2C233.2 18.8 230.5 18.5 225.6 18.2C224.3 18.2 222.4 18.0 221.2 17.9C220.0 17.7 218.3 17.6 217.4 17.6C216.5 17.5 214.1 17.3 211.9 17.1C198.8 15.9 148.2 15.9 140.2 17.2C139.6 17.3 138.1 17.4 136.8 17.5C135.6 17.6 133.4 17.7 132.0 17.9C128.6 18.2 126.8 18.3 124.9 18.4C122.5 18.6 120.8 18.7 117.9 19.1C115.6 19.4 110.2 20.1 106.1 20.5C105.4 20.6 103.7 20.8 102.4 21.1C99.1 21.6 95.2 22.2 93.9 22.3C93.4 22.4 92.3 22.5 91.6 22.6C90.8 22.8 89.2 23.0 88.1 23.2C86.9 23.4 85.3 23.7 84.5 23.8C83.7 24.0 81.9 24.3 80.6 24.5C79.2 24.7 77.3 25.1 76.4 25.3C75.5 25.5 73.9 25.9 72.8 26.1C71.6 26.3 69.4 26.8 67.9 27.2C66.3 27.6 64.3 28.0 63.4 28.2C61.2 28.6 53.7 30.5 51.8 31.1C49.1 32.0 48.4 32.1 46.8 32.4C45.9 32.6 44.7 33.0 44.0 33.2C43.3 33.5 41.5 34.0 39.9 34.5C36.5 35.6 35.8 35.8 33.1 36.9C31.9 37.3 29.9 38.0 28.7 38.4C27.5 38.8 25.7 39.5 24.8 39.8C22.4 40.9 19.0 42.2 17.5 42.6C15.8 43.1 15.1 43.5 13.4 44.7C11.5 46.2 7.1 48.2 5.9 48.2C3.9 48.3 10.0 43.1 13.3 42.0C14.5 41.6 15.0 41.4 16.5 40.2C18.8 38.4 25.8 34.7 30.4 32.8C31.2 32.5 32.9 31.8 34.2 31.3C35.6 30.7 37.4 30.0 38.3 29.6C39.2 29.2 41.0 28.5 42.2 28.1C43.3 27.7 45.3 27.1 46.4 26.6C49.5 25.5 50.8 25.1 53.0 24.4C54.1 24.1 56.2 23.5 57.6 23.0C59.1 22.5 61.2 21.9 62.2 21.7C63.3 21.5 64.7 21.1 65.3 20.9C67.0 20.4 69.9 19.6 72.8 19.0C74.0 18.7 75.3 18.4 75.7 18.3C76.0 18.2 77.1 18.0 78.1 17.8C79.1 17.6 80.5 17.2 81.3 17.0C83.5 16.4 85.4 16.0 87.8 15.7C89.0 15.5 90.8 15.2 91.7 15.0C92.6 14.7 94.6 14.3 96.2 14.1C97.8 13.8 100.1 13.4 101.4 13.2C102.6 13.0 104.3 12.8 105.1 12.7C105.9 12.6 107.1 12.4 107.8 12.2C108.5 12.0 110.1 11.8 111.3 11.6C112.5 11.5 114.3 11.2 115.2 11.1C117.8 10.6 124.7 9.8 126.8 9.6C129.1 9.5 136.4 8.7 139.8 8.3C142.6 8.0 144.0 7.9 149.9 7.6C151.9 7.4 154.4 7.2 155.5 7.1C157.6 6.9 160.1 6.7 166.6 6.5C168.8 6.4 172.3 6.3 174.4 6.2C184.5 5.9 198.3 5.8 204.4 6.0C206.3 6.1 210.1 6.2 212.8 6.2C215.6 6.3 218.9 6.5 220.2 6.6C221.5 6.7 223.8 6.8 225.4 6.9C229.0 7.0 232.0 7.2 235.2 7.4C236.6 7.5 238.8 7.7 240.1 7.8C241.4 7.8 243.4 8.0 244.5 8.1C245.6 8.2 247.4 8.3 248.4 8.4C249.5 8.5 251.2 8.7 252.3 8.8C255.1 9.2 256.0 9.3 258.6 9.6C259.8 9.7 261.7 9.9 262.7 10.0C263.7 10.1 265.4 10.3 266.3 10.4C267.3 10.5 269.1 10.8 270.4 11.0C271.7 11.2 273.8 11.5 274.9 11.6C276.1 11.8 277.6 12.0 278.3 12.1C279.1 12.3 280.3 12.5 281.2 12.6C282.0 12.7 283.3 12.9 284.1 13.1C284.8 13.2 286.1 13.5 286.9 13.6C287.8 13.7 289.1 13.9 289.9 14.1C292.8 14.7 296.9 15.5 297.6 15.6C298.7 15.7 303.9 16.8 307.1 17.5C308.6 17.9 310.6 18.4 311.5 18.5C315.2 19.3 320.0 20.5 326.5 22.5C327.8 22.9 329.4 23.4 330.0 23.5C331.9 24.0 335.5 25.1 338.2 26.1C341.1 27.2 346.1 29.0 346.2 29.0C346.2 29.0 347.2 29.4 348.4 29.9C349.6 30.4 351.1 31.0 351.8 31.2C353.9 31.9 356.1 32.9 357.8 33.7C358.7 34.2 360.3 35.0 361.4 35.5C367.0 38.0 375.6 43.2 379.8 46.5C380.7 47.1 381.7 47.9 382.1 48.2C383.7 49.3 388.1 54.0 390.4 56.8C392.2 59.0 395.0 64.0 395.5 65.8C396.5 69.0 396.7 75.7 396.1 78.9C395.0 83.9 388.7 93.2 383.6 97.1C382.7 97.8 381.3 99.0 380.6 99.6C379.4 100.7 377.2 102.2 374.7 103.7C373.2 104.6 371.6 105.1 371.1 104.8Z"/></svg>
+  <div class="large accueil">
+    <div class="disque" aria-hidden="true"><img id="tourne" src="disque.webp" srcset="disque-720.webp 720w, disque.webp 1200w" sizes="(max-width:640px) 420px, (max-width:900px) 440px, 760px" alt="" width="1200" height="1200"><img src="reflet.webp" alt="" width="720" height="720"><img src="etrier.webp" srcset="etrier-720.webp 720w, etrier.webp 1200w" sizes="(max-width:640px) 420px, (max-width:900px) 440px, 760px" alt="" width="1200" height="1200"></div>
+    <div class="mots">
       <h1>Des pièces auto à petit prix</h1>
-      <p>Des pièces qui dorment chez nous, à prix cassé pour vous. Réservez en ligne, retirez au comptoir.</p>
-      <label class="cherche"><span class="cache">Chercher une pièce</span><input id="cherche" type="search" placeholder="Référence, pièce ou véhicule" autocomplete="off"></label>
+      <p>Neuves ou d’occasion. Réservez en ligne, retirez au comptoir à Bayonne.</p>
+      <form class="cherche" id="recherche" role="search"><label class="cache" for="cherche">Chercher une pièce</label><input id="cherche" type="search" placeholder="Pièce ou véhicule" autocomplete="off"><button class="bouton">Chercher</button></form>
     </div>
   </div>
-</header>
-<main class="large">
+</section>
+
+<section class="large rayons" aria-labelledby="t-rayons">
+  <h2 id="t-rayons">Trouvez votre rayon</h2>
+  <div id="rayons"></div>
+</section>
+
+<section class="liste" id="pieces"><div class="large">
+  <div class="entete"><h2>En vente en ce moment</h2><label>Trier par <select id="tri"><option value="date">les plus récentes</option><option value="prix">les moins chères</option></select></label></div>
   <div class="filtres" id="filtres" role="group" aria-label="Filtrer les pièces"></div>
   <p class="compte" id="compte" role="status">Chargement des pièces…</p>
   <ul class="grille" id="grille"></ul>
   <div class="vide" id="vide" hidden><h2></h2><p></p></div>
-</main>
-<footer class="pied"><div class="large">
-  <div><h2>Comment ça marche</h2><p>Réservez la pièce avec le nom du garage et un téléphone. Vous payez sur place, quand vous venez la chercher.</p></div>
-  <div><h2>Retrait au comptoir</h2><p id="retrait">Bellecave</p></div>
+</div></section>
+
+<section class="manifeste"><div class="large">
+  <h2>Des pièces qui dorment chez nous, à prix cassé pour vous.</h2>
+  <div class="vol" aria-hidden="true"><img src="3d/ressort.webp" alt="" width="640" height="640" loading="lazy"><img src="3d/piston.webp" alt="" width="640" height="640" loading="lazy"><img src="3d/roulement.webp" alt="" width="640" height="640" loading="lazy"></div>
+  <ol><li><h3>Trouvez</h3><p>Cherchez la référence ou le véhicule, regardez les photos et l’état.</p></li><li><h3>Réservez</h3><p>Le nom du garage et un téléphone suffisent. La pièce est mise de côté.</p></li><li><h3>Retirez</h3><p>Venez au comptoir et payez sur place. Rien à régler en ligne.</p></li></ol>
+</div></section>
+
+<footer class="pied" id="infos"><div class="large">
+  <div><h2>Venir nous voir</h2><p id="retrait">Bellecave</p></div>
+  <div><h2>Horaires</h2><dl id="horaires"></dl></div>
   <div><h2>Vos coordonnées</h2><p>Elles servent seulement à cette réservation. L’équipe est seule à les voir, et elles sont effacées dès que la pièce est vendue ou remise en vente.</p></div>
-</div><div class="large credits"><a href="credits.html">Crédits photo</a></div></footer>
+</div><p class="large credits"><a href="credits.html">Crédits photo</a></p></footer>
 <dialog id="fiche" aria-labelledby="titre-fiche"></dialog>
-<script type="module" src="garages.js?v=2"></script>
+<script type="module" src="garages.js?v=3"></script>
 </body>
 </html>

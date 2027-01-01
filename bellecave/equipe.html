@@ -6,17 +6,17 @@
 <title>Espace équipe Bellecave</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#bc1018">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <p class="essai" id="essai" hidden><span class="large" style="display:block">Mode essai : ce que vous ajoutez reste sur cet appareil, personne d’autre ne le voit.</span></p>
-<div class="blanc"><nav class="barre large"><a class="nom" href="./"><img src="logo.svg" alt="Bellecave, accueil" width="188" height="52"></a><span><a href="./">Voir le site</a> <button type="button" id="sortir" hidden>Se déconnecter</button></span></nav></div>
-<header class="haut"><div class="large">
+<header class="site"><nav class="barre large"><a class="nom" href="./"><img src="logo.svg" alt="Bellecave, accueil" width="188" height="52"></a><span><a href="./">Voir le site</a> <button type="button" id="sortir" hidden>Se déconnecter</button></span></nav></header>
+<div class="haut"><div class="large">
   <div class="cagnotte" id="cagnotte" hidden>
     <div><h1 style="font-size:22px">Cagnotte de l’équipe</h1><strong id="solde"></strong><span id="detail"></span></div>
     <div><button type="button" class="bouton" id="ajouter">Ajouter une pièce</button><button type="button" class="bouton" id="depenser">Noter une dépense</button></div>
   </div>
-</div></header>
+</div></div>
 <main class="large">
   <form class="connexion" id="connexion" hidden>
     <h2>Connexion de l’équipe</h2>
@@ -33,6 +33,6 @@
 </main>
 <dialog id="boite" aria-labelledby="titre-boite"></dialog>
 <div id="mot" role="status" hidden></div>
-<script type="module" src="equipe.js"></script>
+<script type="module" src="equipe.js?v=3"></script>
 </body>
 </html>

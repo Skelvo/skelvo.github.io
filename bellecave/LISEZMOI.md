@@ -10,3 +10,8 @@
 3. Mettre `maquette` à `false` et effacer les pièces d'exemple (références EX-…).
 4. Vérifier `config.js` : adresse du projet, clé publique, téléphone, adresse, horaires.
 5. Retirer la ligne `noindex` de `index.html` pour apparaître sur Google.
+
+## Quand on modifie un fichier .js ou .css
+
+Augmenter le numéro `?v=3` partout (pages HTML et lignes `import`), sinon les visiteurs gardent l'ancienne version quelques minutes.
+Les images du dossier `3d/` sont des rendus faits pour ce site, sans crédit à citer.
