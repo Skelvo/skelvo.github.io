@@ -7,7 +7,7 @@
 <meta name="description" content="Pièces auto neuves et d'occasion à petit prix, à réserver en ligne et à retirer au comptoir Bellecave.">
 <meta name="robots" content="noindex"><!-- à retirer le jour de l'ouverture officielle -->
 <meta name="theme-color" content="#bc1018">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <p class="essai" id="essai" hidden><span class="large" style="display:block">Maquette : les pièces sont des exemples, rien n’est à vendre pour l’instant.</span></p>
@@ -15,7 +15,7 @@
 <header class="haut">
   <div class="large">
     <div class="accueil">
-      <div class="disque" aria-hidden="true"><img id="tourne" src="disque.webp" alt="" width="1200" height="1200"><span></span><img src="etrier.webp" alt="" width="1200" height="1200"></div>
+      <div class="disque" aria-hidden="true"><img id="tourne" src="disque.webp" srcset="disque-720.webp 720w, disque.webp 1200w" sizes="(max-width:640px) 360px, (max-width:900px) 440px, 620px" alt="" width="1200" height="1200"><img src="reflet.webp" alt="" width="720" height="720"><img src="etrier.webp" srcset="etrier-720.webp 720w, etrier.webp 1200w" sizes="(max-width:640px) 360px, (max-width:900px) 440px, 620px" alt="" width="1200" height="1200"></div>
       <h1>Des pièces auto à petit prix</h1>
       <p>Des pièces qui dorment chez nous, à prix cassé pour vous. Réservez en ligne, retirez au comptoir.</p>
       <label class="cherche"><span class="cache">Chercher une pièce</span><input id="cherche" type="search" placeholder="Référence, pièce ou véhicule" autocomplete="off"></label>
@@ -34,6 +34,6 @@
   <div><h2>Vos coordonnées</h2><p>Elles servent seulement à cette réservation. L’équipe est seule à les voir, et elles sont effacées dès que la pièce est vendue ou remise en vente.</p></div>
 </div><div class="large credits"><a href="credits.html">Crédits photo</a></div></footer>
 <dialog id="fiche" aria-labelledby="titre-fiche"></dialog>
-<script type="module" src="garages.js"></script>
+<script type="module" src="garages.js?v=2"></script>
 </body>
 </html>

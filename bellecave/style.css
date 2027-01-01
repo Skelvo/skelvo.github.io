@@ -21,9 +21,7 @@ button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
 .accueil>*:not(.disque){position:relative;max-width:min(560px,48%)}
 .accueil p{font-size:18px;margin-top:14px;max-width:30em}
 .disque{position:absolute;right:max(-90px,-4vw);top:50%;width:min(620px,50vw);aspect-ratio:1;translate:0 -50%;will-change:transform}
-.disque img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
-/* reflets fixes : la lumière ne tourne pas avec le disque */
-.disque span{position:absolute;inset:7.6%;border-radius:50%;background:conic-gradient(from 20deg,#fff0,#fff6 18deg,#fff0 42deg,#0004 95deg,#fff0 150deg,#fff5 198deg,#fff0 225deg,#0004 280deg,#fff0 340deg);mask:radial-gradient(circle,#0000 30%,#000 30.5% 70%,#0000 70.5%)}
+.disque img{will-change:transform;backface-visibility:hidden;position:absolute;inset:0;width:100%;height:100%;max-width:none}
 .cherche{margin-top:26px;display:block}
 .cherche input{width:100%;height:58px;border:0;border-radius:6px;background:#fff;color:var(--encre);padding:0 18px;font-size:18px}
 .cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

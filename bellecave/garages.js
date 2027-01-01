@@ -90,14 +90,25 @@ charger(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 
 // Le disque roule vers la droite quand on descend, et revient quand on remonte.
+// Il glisse vers sa position à chaque image au lieu de suivre le scroll, saccadé sur téléphone.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const disque = $('.disque'), haut = $('.haut'); let attente = false;
-  const rouler = () => {
-    attente = false;
-    const taille = disque.clientWidth, x = Math.min(1, Math.max(0, scrollY / haut.offsetHeight)) * taille * 1.25;
-    disque.style.transform = `translateX(${x}px)`;
-    $('#tourne').style.transform = `rotate(${x / (taille * .4255)}rad)`; // un vrai roulement : distance / rayon
+  const disque = $('.disque'), roue = $('#tourne');
+  let taille, course, place = 0, avant = 0, actif = false;
+  const cible = () => Math.min(1, Math.max(0, scrollY / course)) * taille * 1.25;
+  const poser = () => {
+    disque.style.transform = `translate3d(${place}px,0,0)`;
+    roue.style.transform = `rotate(${place / (taille * .4255)}rad)`; // un vrai roulement : distance / rayon
   };
-  const demander = () => { if (!attente) { attente = true; requestAnimationFrame(rouler); } };
-  addEventListener('scroll', demander, { passive: true }); addEventListener('resize', demander); rouler();
+  const image = t => {
+    const but = cible(); place += (but - place) * (1 - Math.exp(-Math.min(50, t - avant) / 90)); avant = t;
+    if (Math.abs(but - place) < .2) { place = but; actif = false; } else requestAnimationFrame(image);
+    poser();
+  };
+  const lancer = () => { if (!actif) { actif = true; avant = performance.now() - 16; requestAnimationFrame(image); } };
+  const mesurer = () => { taille = disque.offsetWidth; course = $('.haut').offsetHeight; };
+  // Mesuré seulement quand la largeur change : la barre du navigateur mobile déclenche « resize » en plein scroll.
+  let largeur = innerWidth;
+  mesurer(); place = cible(); poser();
+  addEventListener('scroll', lancer, { passive: true });
+  addEventListener('resize', () => { if (innerWidth !== largeur) { largeur = innerWidth; mesurer(); lancer(); } });
 }
