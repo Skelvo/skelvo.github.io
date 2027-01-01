@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=10';
-import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=10';
+import { CONFIG } from './config.js?v=11';
+import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=11';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -70,7 +70,7 @@ function montrer() {
       const r = d.reservations.find(r => r.piece_id === p.id);
       return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${euros(p.prix)}${reduction(p) ? ` <small>au lieu de ${euros(p.prix_origine)}, -${reduction(p)} %</small>` : ''}</h3>
       ${r ? `<p class="suivi${r.garde_jusqu && new Date(r.garde_jusqu) < new Date() ? ' tard' : ''}">${suivi(r)}</p>${r.retrait ? `<p class="qui">Veut passer ${esc(vers(r.retrait))}</p>` : ''}<p class="qui"><strong>${esc(r.garage)}</strong>, ${esc(r.prenom)} ${esc(r.nom)}<br><a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Demande reçue le ${jour(r.cree_le)}</p>` : ''}
-      <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(vehicules(p).join(', ')), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
+      <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(vehicules(p).slice(0, 3).join(', ') + (vehicules(p).length > 3 ? ` et ${vehicules(p).length - 3} autres` : '')), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
       <div class="actions">${{ reserve: (r && !r.garde_jusqu ? b('garder', 'Rappelé, garder 48 h', 0) : '') + b('vendu', 'Payée et remise', r && !r.garde_jusqu) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
     }).join('');
   const t = { reserve: ['Aucune réservation en attente', 'Dès qu’un garage réserve une pièce, elle arrive ici avec son numéro. Rappelez-le pour confirmer.'], dispo: ['Rien en vente', 'Ajoutez une première pièce avec une photo et un prix.'], vendu: ['Aucune vente pour l’instant', 'Les pièces payées s’ajoutent ici et à la cagnotte.'], depenses: ['Aucune dépense', 'Notez ici les chocolats et le reste, la cagnotte se met à jour.'] }[onglet];
@@ -90,6 +90,40 @@ async function reduire(f) {
 }
 const montrerPhotos = () => { $('#choix').innerHTML = photos.map((p, i) => `<figure><img src="${esc(urlPhoto(p))}" alt="Photo ${i + 1}"><button type="button" data-ote="${i}">Retirer</button></figure>`).join(''); };
 
+/* ---------- Aide à la saisie : chercher la référence, coller la liste, reprendre une fiche connue ---------- */
+const cleRef = t => String(t || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+const ranger = t => {
+  const vus = new Set();
+  return t.replace(/\r/g, '').split('\n').map(l => l.replace(/[\t\u00a0 ]+/g, ' ').replace(/^[\s•·*›>–-]+/, '').trim()).filter(l => {
+    const k = l.toLowerCase();
+    if (l.length < 2 || vus.has(k) || /^(véhicules? compatibles?|compatibilités?|voir (plus|moins|tout)|afficher (plus|moins|tout)|marque|modèle|motorisation|années?)\s*:?$/i.test(l)) return false;
+    return vus.add(k);
+  }).join('\n');
+};
+function lienRecherche() {
+  const f = $('#piece'), ref = f.reference.value.trim(), a = $('#chercher-ref');
+  a.hidden = !ref;
+  a.href = 'https://www.google.com/search?q=' + encodeURIComponent(`"${ref}" ${f.marque.value.trim()} ${f.titre.value.trim()} véhicules compatibles`.replace(/\s+/g, ' '));
+  $('#aide-ref').textContent = ref ? 'Ouvrez une fiche (Norauto, Oscaro, site de la marque…), vérifiez que la référence est la même, copiez la liste des véhicules et collez-la dessous.' : 'Écrivez la référence pour chercher ses véhicules sur internet.';
+}
+function reprendre() { // même référence déjà saisie : on remplit seulement les cases vides
+  const f = $('#piece'), k = cleRef(f.reference.value), z = $('#reprise'); z.textContent = '';
+  const q = k.length > 2 && d.pieces.find(x => x.id !== edite?.id && cleRef(x.reference) === k); if (!q || edite) return;
+  let n = 0;
+  for (const c of ['titre', 'marque', 'vehicule', 'prix_origine']) if (!f[c].value.trim() && q[c]) { f[c].value = c === 'prix_origine' ? String(q[c]).replace('.', ',') : q[c]; n++; }
+  if (f.categorie.value === 'autre' && q.categorie !== 'autre') { f.categorie.value = q.categorie; n++; }
+  if (n) z.textContent = 'Référence déjà connue : la fiche a été remplie. Vérifiez-la.';
+}
+boite.addEventListener('input', e => { if (['reference', 'marque', 'titre'].includes(e.target.name) && $('#piece')) lienRecherche(); });
+boite.addEventListener('paste', e => {
+  if (e.target.name !== 'vehicule') return;
+  const t = e.clipboardData?.getData('text/plain'); if (!t) return;
+  e.preventDefault(); const z = e.target;
+  z.setRangeText(t, z.selectionStart, z.selectionEnd, 'end'); z.value = ranger(z.value);
+  const n = z.value.split('\n').filter(Boolean).length;
+  $('#compte-vehicules').textContent = `${n} ligne${n > 1 ? 's' : ''}. Retirez ce qui n’est pas un véhicule.`;
+});
+
 function formulaire(p) {
   edite = p; photos = [...(p?.photos || [])]; nouvelles = []; p ??= { etat: 'occasion', categorie: 'autre' };
   const options = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('');
@@ -101,10 +135,12 @@ function formulaire(p) {
   <label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
-  <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="3" maxlength="800" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea></label>
+  <p class="petit" id="reprise" role="status"></p>
+  <div class="aide"><a class="bouton clair" id="chercher-ref" target="_blank" rel="noopener" hidden>Chercher les véhicules sur internet</a><p class="petit" id="aide-ref">Écrivez la référence pour chercher ses véhicules sur internet.</p></div>
+  <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="5" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea><small id="compte-vehicules">Collez ici la liste copiée, elle se range toute seule. Relisez-la.</small></label>
   <label class="champ">À savoir<textarea name="notes" rows="3" maxlength="800">${esc(p.notes)}</textarea><small>Défaut, carton abîmé, élément manquant.</small></label>
   <p class="erreur" role="alert"></p><button class="bouton">${edite ? 'Enregistrer' : 'Mettre en vente'}</button></form>`;
-  montrerPhotos(); boite.showModal();
+  montrerPhotos(); lienRecherche(); boite.showModal();
 }
 function depense() {
   boite.innerHTML = `<form class="formulaire" id="depense"><div class="tete"><h2 id="titre-boite">Noter une dépense</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
@@ -120,6 +156,7 @@ boite.addEventListener('click', e => {
   const o = e.target.closest('[data-ote]'); if (o) { photos.splice(+o.dataset.ote, 1); montrerPhotos(); }
 });
 boite.addEventListener('change', async e => {
+  if (e.target.name === 'reference') { reprendre(); lienRecherche(); return; }
   if (e.target.id !== 'fichiers') return;
   const err = boite.querySelector('.erreur'), b = boite.querySelector('button.bouton'), l = [...e.target.files], place = 4 - photos.length, f = e.target.form;
   err.textContent = l.length > place ? '4 photos au maximum : les suivantes sont laissées de côté.' : '';
@@ -136,6 +173,8 @@ boite.addEventListener('submit', async e => {
   err.textContent = ''; const champ = f.id === 'piece' ? 'prix' : 'montant'; v[champ] = montant(v[champ]);
   if (Number.isNaN(v[champ]) || champ === 'montant' && !v.montant) return void (err.textContent = 'Écrivez le montant en chiffres, par exemple 12,50.');
   if (f.id === 'piece') {
+    v.vehicule = ranger(v.vehicule);
+    if (v.vehicule.length > 6000) return void (err.textContent = 'La liste des véhicules est trop longue. Gardez les principaux.');
     v.prix_origine = v.prix_origine ? montant(v.prix_origine) : null;
     if (Number.isNaN(v.prix_origine)) return void (err.textContent = 'Écrivez le prix d’origine en chiffres, ou laissez vide.');
     if (v.prix_origine !== null && v.prix_origine <= v.prix) return void (err.textContent = 'Le prix d’origine doit être plus haut que le prix de vente.');

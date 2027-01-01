@@ -290,5 +290,10 @@ revoke all on function public.bcv_prevenir(jsonb), public.bcv_reservation_recue(
   public.bcv_alerter(text,text,text,boolean), public.bcv_taire(text) from public, anon, authenticated;
 grant execute on function public.bcv_cle_alerte(), public.bcv_alerter(text,text,text,boolean), public.bcv_taire(text) to authenticated;
 
+-- ---------- Mise à jour 5 ----------
+-- Listes de véhicules copiées d'un catalogue : plus longues.
+alter table public.bcv_pieces drop constraint bcv_pieces_vehicule_check;
+alter table public.bcv_pieces add constraint bcv_pieces_vehicule_check check (char_length(vehicule) <= 6000);
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';
