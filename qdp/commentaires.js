@@ -19,7 +19,8 @@ function compter(){
   const n = data ? data.fils.filter(f => CO[f.c] && f.attend).length : 0;
   const p = bouton.querySelector(".past"); p.hidden = !n; p.textContent = n > 99 ? "99+" : n; bouton.setAttribute("aria-label", "Commentaires" + (n ? `, ${n} à répondre` : ""));
 }
-const message = (x, premier) => el("div", { className: "mot" + (x.moi ? " moi" : "") }, el("small", { textContent: [x.moi ? "Toi" : x.auteur || (premier ? "Quelqu'un" : "Réponse"), depuis(x.le)].join(", ") }), el("p", { textContent: x.texte || "(sans texte)" }));
+const traduit = t => t ? el("small", { className: "fr", lang: "fr", textContent: "En français : " + t }) : null;
+const message = (x, premier, fr) => el("div", { className: "mot" + (x.moi ? " moi" : "") }, el("small", { textContent: [x.moi ? "Toi" : x.auteur || (premier ? "Quelqu'un" : "Réponse"), depuis(x.le)].join(", ") }), el("p", { textContent: x.texte || "(sans texte)" }), ...(fr ? [traduit(fr)] : []));
 async function marquer(f, vu, b){
   b.disabled = true;
   try { if (await window.envois.commentaireVu(f.id, vu) !== true) throw Error("refus"); f.attend = !vu; f.passe = vu; aide = ""; }
@@ -38,8 +39,8 @@ function carte(f){
   if (f.attend){ const b = el("button", { type: "button", className: "b", textContent: "C'est répondu" }); b.onclick = () => marquer(f, true, b); agir.append(b); }
   if (f.attend || f.passe){ const b = el("button", { type: "button", className: "b", textContent: f.attend ? "Pas besoin" : "Remettre à répondre" }); b.onclick = () => marquer(f, f.attend, b); agir.append(b); }
   return el("article", { className: "com" }, el("div", { className: "tcom" }, el("img", { src: c[2], alt: "" }), el("div", {}, el("b", { textContent: `${c[1]} sur ${RE[f.r]}` }), el("small", { textContent: f.titre }))),
-    message(f, true), caches ? el("small", { className: "note", textContent: caches > 1 ? `${caches} réponses avant` : "1 réponse avant" }) : null, ...r.slice(-3).map(x => message(x)),
-    prop ? el("div", { className: "prop" }, el("small", { textContent: copies.has(cle(f)) ? "Réponse copiée, tu n'as plus qu'à coller" : "Réponse proposée" }), el("p", { textContent: prop })) : f.attend ? el("small", { className: "note", textContent: f.prop === "" ? "Mieux vaut l'ignorer." : "J'écris ta réponse." }) : null, agir);
+    message(f, true, r.length ? "" : f.frcom), caches ? el("small", { className: "note", textContent: caches > 1 ? `${caches} réponses avant` : "1 réponse avant" }) : null, ...r.slice(-3).map((x, i, l) => message(x, false, i === l.length - 1 ? f.frcom : "")),
+    prop ? el("div", { className: "prop" }, el("small", { textContent: copies.has(cle(f)) ? "Réponse copiée, tu n'as plus qu'à coller" : "Réponse proposée" }), el("p", { textContent: prop }), traduit(f.frprop)) : f.attend ? el("small", { className: "note", textContent: f.prop === "" ? "Mieux vaut l'ignorer." : "J'écris ta réponse." }) : null, agir);
 }
 function manque(){
   if (!data) return [];
