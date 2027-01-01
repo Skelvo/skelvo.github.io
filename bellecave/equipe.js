@@ -1,0 +1,135 @@
+import { api, ESSAI, CATEGORIES, esc, euros, visuel, urlPhoto } from './donnees.js';
+const $ = s => document.querySelector(s), boite = $('#boite');
+let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
+const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
+const jour = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const mot = t => { $('#mot').textContent = t; $('#mot').hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => { $('#mot').hidden = true; }, 4500); };
+const souci = x => { if (x.code === 'session') { if (boite.open) boite.close(); entree(); } mot(x.message); };
+
+function entree() {
+  const ok = api.connecte();
+  $('#connexion').hidden = ok; $('#espace').hidden = $('#cagnotte').hidden = !ok; $('#sortir').hidden = !ok || ESSAI;
+  return ok;
+}
+async function charger() { try { d = await api.equipe(); montrer(); } catch (x) { souci(x); } }
+
+function montrer() {
+  const par = s => d.pieces.filter(p => p.statut === s), somme = (l, c) => l.reduce((t, x) => t + Math.round(x[c] * 100), 0) / 100;
+  const ventes = somme(par('vendu'), 'prix'), sorties = somme(d.depenses, 'montant');
+  $('#solde').textContent = euros(Math.round((ventes - sorties) * 100) / 100);
+  $('#detail').textContent = `${euros(ventes)} de ventes, ${euros(sorties)} dépensés`;
+  const noms = { reserve: ['À remettre', par('reserve').length], dispo: ['En vente', par('dispo').length], vendu: ['Vendues', par('vendu').length], depenses: ['Dépenses', d.depenses.length] };
+  $('#onglets').innerHTML = Object.entries(noms).map(([k, [n, c]]) => `<button type="button" data-o="${k}" aria-pressed="${k === onglet}">${n} (${c})</button>`).join('');
+  document.title = `${noms.reserve[1] ? `(${noms.reserve[1]}) ` : ''}Espace équipe Bellecave`;
+  const b = (a, t, clair = 1) => `<button type="button" class="bouton${clair ? ' clair' : ''}" data-a="${a}">${t}</button>`;
+  let l = onglet === 'depenses' ? d.depenses : par(onglet);
+  if (onglet === 'vendu') l.sort((x, y) => y.vendu_le.localeCompare(x.vendu_le));
+  $('#lignes').classList.toggle('sans', onglet === 'depenses');
+  $('#lignes').innerHTML = onglet === 'depenses'
+    ? l.map(x => `<li data-id="${esc(x.id)}"><div><h3>${esc(x.libelle)}, ${euros(x.montant)}</h3><p>${jour(x.cree_le)}</p></div><div class="actions">${b('effacer', 'Retirer')}</div></li>`).join('')
+    : l.map(p => {
+      const r = d.reservations.find(r => r.piece_id === p.id);
+      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${euros(p.prix)}</h3>
+      ${r ? `<p class="qui"><strong>${esc(r.garage)}</strong>, <a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Réservée le ${jour(r.cree_le)}</p>` : ''}
+      <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(p.vehicule), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
+      <div class="actions">${{ reserve: b('vendu', 'Payée et remise', 0) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
+    }).join('');
+  const t = { reserve: ['Aucune réservation en attente', 'Dès qu’un garage réserve une pièce, elle arrive ici avec son numéro.'], dispo: ['Rien en vente', 'Ajoutez une première pièce avec une photo et un prix.'], vendu: ['Aucune vente pour l’instant', 'Les pièces payées s’ajoutent ici et à la cagnotte.'], depenses: ['Aucune dépense', 'Notez ici les chocolats et le reste, la cagnotte se met à jour.'] }[onglet];
+  $('#vide').hidden = !!l.length; $('#vide h2').textContent = t[0]; $('#vide p').textContent = t[1];
+}
+
+/* ---------- Photos : réduites sur le téléphone avant l'envoi ---------- */
+async function reduire(f) {
+  const u = URL.createObjectURL(f);
+  try {
+    const i = new Image(); i.src = u; await i.decode();
+    const e = Math.min(1, (ESSAI ? 700 : 1400) / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * e); c.height = Math.round(i.naturalHeight * e);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+    return await new Promise((ok, non) => c.toBlob(b => b ? ok(b) : non(), 'image/jpeg', .8));
+  } catch { throw Error('Cette photo ne peut pas être lue.'); } finally { URL.revokeObjectURL(u); }
+}
+const montrerPhotos = () => { $('#choix').innerHTML = photos.map((p, i) => `<figure><img src="${esc(urlPhoto(p))}" alt="Photo ${i + 1}"><button type="button" data-ote="${i}">Retirer</button></figure>`).join(''); };
+
+function formulaire(p) {
+  edite = p; photos = [...(p?.photos || [])]; nouvelles = []; p ??= { etat: 'occasion', categorie: 'autre' };
+  const options = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('');
+  boite.innerHTML = `<form class="formulaire" id="piece"><div class="tete"><h2 id="titre-boite">${edite ? 'Modifier la pièce' : 'Ajouter une pièce'}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
+  <label class="champ">Photos, 4 au maximum<input id="fichiers" type="file" accept="image/*" multiple></label><div class="choix" id="choix"></div>
+  <label class="champ">Nom de la pièce<input name="titre" required minlength="2" maxlength="90" value="${esc(p.titre)}" placeholder="Alternateur"></label>
+  <div class="duo"><label class="champ">Prix en euros<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label></div>
+  <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
+  <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
+  <label class="champ">Véhicule compatible<input name="vehicule" maxlength="160" value="${esc(p.vehicule)}"></label>
+  <label class="champ">À savoir<textarea name="notes" rows="3" maxlength="800">${esc(p.notes)}</textarea><small>Défaut, carton abîmé, élément manquant.</small></label>
+  <p class="erreur" role="alert"></p><button class="bouton">${edite ? 'Enregistrer' : 'Mettre en vente'}</button></form>`;
+  montrerPhotos(); boite.showModal();
+}
+function depense() {
+  boite.innerHTML = `<form class="formulaire" id="depense"><div class="tete"><h2 id="titre-boite">Noter une dépense</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
+  <label class="champ">Quoi<input name="libelle" required maxlength="80" placeholder="Chocolats"></label><label class="champ">Montant en euros<input name="montant" required inputmode="decimal"></label>
+  <p class="erreur" role="alert"></p><button class="bouton">Enregistrer</button></form>`;
+  boite.showModal();
+}
+const montant = t => { const n = t.replace(/[\s€]/g, '').replace(',', '.'); return /^\d{1,6}(\.\d{1,2})?$/.test(n) ? Number(n) : NaN; };
+
+boite.addEventListener('close', () => { if (nouvelles.length) api.effacerPhotos(nouvelles).catch(() => { }); nouvelles = []; });
+boite.addEventListener('click', e => {
+  if (e.target.closest('[data-fermer]')) boite.close();
+  const o = e.target.closest('[data-ote]'); if (o) { photos.splice(+o.dataset.ote, 1); montrerPhotos(); }
+});
+boite.addEventListener('change', async e => {
+  if (e.target.id !== 'fichiers') return;
+  const err = boite.querySelector('.erreur'), b = boite.querySelector('button.bouton'), l = [...e.target.files], place = 4 - photos.length, f = e.target.form;
+  err.textContent = l.length > place ? '4 photos au maximum : les suivantes sont laissées de côté.' : '';
+  const texte = b.textContent; b.disabled = e.target.disabled = true; b.textContent = 'Envoi des photos…';
+  for (const x of l.slice(0, place)) {
+    try { const n = await api.photo(await reduire(x)); if (!f.isConnected || !boite.open) { api.effacerPhotos([n]).catch(() => { }); break; } photos.push(n); nouvelles.push(n); montrerPhotos(); }
+    catch (x) { err.textContent = x.message; }
+  }
+  e.target.value = ''; b.disabled = e.target.disabled = false; b.textContent = texte;
+});
+boite.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), err = f.querySelector('.erreur'), b = f.querySelector('button.bouton');
+  for (const k in v) if (typeof v[k] === 'string') v[k] = v[k].trim();
+  err.textContent = ''; const champ = f.id === 'piece' ? 'prix' : 'montant'; v[champ] = montant(v[champ]);
+  if (Number.isNaN(v[champ]) || champ === 'montant' && !v.montant) return void (err.textContent = 'Écrivez le montant en chiffres, par exemple 12,50.');
+  if (f.id === 'piece' && v.titre.length < 2 || f.id === 'depense' && !v.libelle) return void (err.textContent = 'Il manque le nom.');
+  if (b.disabled) return; b.disabled = true;
+  try {
+    if (f.id === 'piece') {
+      await api.enregistrer({ ...v, photos }, edite?.id);
+      const jetees = [...(edite?.photos || []), ...nouvelles].filter(x => !photos.includes(x)); nouvelles = [];
+      api.effacerPhotos(jetees).catch(() => { });
+      onglet = 'dispo'; mot(edite ? 'Pièce modifiée.' : 'Pièce en vente.');
+    } else { await api.depenser(v); onglet = 'depenses'; mot('Dépense notée.'); }
+    boite.close(); await charger();
+  } catch (x) { if (x.code === 'session') souci(x); else err.textContent = x.message; b.disabled = false; }
+});
+$('#lignes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.closest('li').dataset.id, p = d.pieces.find(p => p.id === id);
+  if (a === 'modifier') return formulaire(p);
+  if (a === 'supprimer' && !confirm(`Supprimer « ${p.titre} » ?`)) return;
+  if (a === 'dispo' && p.statut === 'reserve' && !confirm('Remettre en vente ? Les coordonnées du garage seront effacées.')) return;
+  b.disabled = true;
+  try {
+    if (a === 'effacer') await api.annulerDepense(id);
+    else if (a === 'supprimer') await api.supprimer(p);
+    else { await api.statut(id, p.statut, a); mot(a === 'vendu' ? `${euros(p.prix)} de plus dans la cagnotte.` : 'Pièce remise en vente.'); }
+  } catch (x) { souci(x); }
+  await charger();
+});
+$('#onglets').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) { onglet = b.dataset.o; montrer(); $(`[data-o=${onglet}]`).focus(); } });
+$('#ajouter').addEventListener('click', () => formulaire());
+$('#depenser').addEventListener('click', depense);
+$('#sortir').addEventListener('click', () => { api.deconnexion(); d = { pieces: [], reservations: [], depenses: [] }; $('#lignes').replaceChildren(); entree(); });
+$('#connexion').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'), err = f.querySelector('.erreur'); err.textContent = ''; b.disabled = true;
+  try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); await charger(); } catch (x) { err.textContent = x.message; }
+  b.disabled = false;
+});
+$('#essai').hidden = !ESSAI;
+if (entree()) charger();
+const relire = () => { if (!document.hidden && !boite.open && api.connecte()) charger(); };
+setInterval(relire, 60000); document.addEventListener('visibilitychange', relire);

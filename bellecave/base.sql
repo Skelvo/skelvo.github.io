@@ -1,0 +1,114 @@
+-- Base du site Bellecave. À passer une fois sur le projet Supabase.
+-- Tout est préfixé bcv_ : rien d'existant n'est modifié.
+
+create table public.bcv_equipe (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
+create table public.bcv_pieces (
+  id uuid primary key default gen_random_uuid(),
+  titre text not null check (char_length(btrim(titre)) between 2 and 90),
+  categorie text not null default 'autre' check (categorie in
+    ('freinage','moteur','filtration','suspension','electricite','eclairage','carrosserie','autre')),
+  etat text not null check (etat in ('neuf','occasion')),
+  prix numeric(8,2) not null check (prix >= 0),
+  marque text not null default '' check (char_length(marque) <= 60),
+  reference text not null default '' check (char_length(reference) <= 80),
+  vehicule text not null default '' check (char_length(vehicule) <= 160),
+  notes text not null default '' check (char_length(notes) <= 800),
+  photos text[] not null default '{}' check (coalesce(array_length(photos,1),0) <= 4),
+  statut text not null default 'dispo' check (statut in ('dispo','reserve','vendu')),
+  cree_le timestamptz not null default now(),
+  vendu_le timestamptz
+);
+create index bcv_pieces_liste on public.bcv_pieces (statut, cree_le desc);
+
+-- Nom et téléphone des garages : jamais lisibles par le public.
+create table public.bcv_reservations (
+  piece_id uuid primary key references public.bcv_pieces(id) on delete cascade,
+  garage text not null check (char_length(garage) between 2 and 80),
+  telephone text not null check (telephone ~ '^\+?[0-9]{9,15}$'),
+  message text not null default '' check (char_length(message) <= 300),
+  cree_le timestamptz not null default now()
+);
+
+create table public.bcv_depenses (
+  id uuid primary key default gen_random_uuid(),
+  libelle text not null check (char_length(btrim(libelle)) between 1 and 80),
+  montant numeric(8,2) not null check (montant > 0),
+  cree_le timestamptz not null default now()
+);
+
+create function public.bcv_est_equipe() returns boolean
+language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.bcv_equipe where user_id = (select auth.uid())) $$;
+
+-- Vendue ou remise en vente : les coordonnées du garage sont effacées.
+create function public.bcv_statut_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.statut <> 'reserve' then
+    delete from public.bcv_reservations where piece_id = new.id;
+  end if;
+  new.vendu_le := case when new.statut = 'vendu' then now() end;
+  return new;
+end $$;
+create trigger bcv_statut before update of statut on public.bcv_pieces
+  for each row when (old.statut is distinct from new.statut)
+  execute function public.bcv_statut_change();
+
+-- Seule porte ouverte au public : réserver une pièce encore disponible.
+create function public.bcv_reserver(p_piece uuid, p_garage text, p_telephone text, p_message text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare tel text := regexp_replace(coalesce(p_telephone,''), '[^0-9+]', '', 'g');
+begin
+  if char_length(btrim(coalesce(p_garage,''))) not between 2 and 80
+     or tel !~ '^\+?[0-9]{9,15}$' or char_length(coalesce(p_message,'')) > 300 then
+    raise exception 'bcv_invalide';
+  end if;
+  -- Un seul passage à la fois, sinon des envois simultanés contournent les limites.
+  perform pg_advisory_xact_lock(hashtext('bcv_reserver'));
+  if (select count(*) from public.bcv_reservations where telephone = tel) >= 10
+     or (select count(*) from public.bcv_reservations where cree_le > now() - interval '1 hour') >= 40 then
+    raise exception 'bcv_trop';
+  end if;
+  update public.bcv_pieces set statut = 'reserve' where id = p_piece and statut = 'dispo';
+  if not found then raise exception 'bcv_prise'; end if;
+  insert into public.bcv_reservations (piece_id, garage, telephone, message)
+    values (p_piece, btrim(p_garage), tel, btrim(coalesce(p_message,'')));
+end $$;
+
+alter table public.bcv_equipe enable row level security;
+alter table public.bcv_pieces enable row level security;
+alter table public.bcv_reservations enable row level security;
+alter table public.bcv_depenses enable row level security;
+
+create policy bcv_voir on public.bcv_pieces for select to anon, authenticated
+  using (statut <> 'vendu' or (select public.bcv_est_equipe()));
+create policy bcv_ajouter on public.bcv_pieces for insert to authenticated with check ((select public.bcv_est_equipe()));
+create policy bcv_modifier on public.bcv_pieces for update to authenticated
+  using ((select public.bcv_est_equipe())) with check ((select public.bcv_est_equipe()));
+create policy bcv_retirer on public.bcv_pieces for delete to authenticated using ((select public.bcv_est_equipe()));
+create policy bcv_resas on public.bcv_reservations for select to authenticated using ((select public.bcv_est_equipe()));
+create policy bcv_depenses on public.bcv_depenses for all to authenticated
+  using ((select public.bcv_est_equipe())) with check ((select public.bcv_est_equipe()));
+
+revoke all on public.bcv_equipe, public.bcv_pieces, public.bcv_reservations, public.bcv_depenses from anon, authenticated;
+grant select on public.bcv_pieces to anon;
+grant select, insert, update, delete on public.bcv_pieces to authenticated;
+grant select on public.bcv_reservations to authenticated;
+grant select, insert, delete on public.bcv_depenses to authenticated;
+revoke all on function public.bcv_est_equipe(), public.bcv_statut_change(), public.bcv_reserver(uuid,text,text,text) from public, anon, authenticated;
+grant execute on function public.bcv_est_equipe(), public.bcv_reserver(uuid,text,text,text) to anon, authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('bcv-photos', 'bcv-photos', true, 2000000, array['image/jpeg']);
+create policy bcv_photos_lire on storage.objects for select to authenticated
+  using (bucket_id = 'bcv-photos' and (select public.bcv_est_equipe()));
+create policy bcv_photos_ajouter on storage.objects for insert to authenticated
+  with check (bucket_id = 'bcv-photos' and (select public.bcv_est_equipe()));
+create policy bcv_photos_effacer on storage.objects for delete to authenticated
+  using (bucket_id = 'bcv-photos' and (select public.bcv_est_equipe()));
+
+-- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
+-- insert into public.bcv_equipe select id from auth.users where email = '…';

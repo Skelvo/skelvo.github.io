@@ -1,0 +1,11 @@
+# Bellecave, pièces auto à petit prix
+
+- `index.html` : le site des garages (recherche, fiche, réservation, paiement au retrait).
+- `equipe.html` : l'espace équipe (réservations, annonces avec photos, ventes, cagnotte).
+- `config.js` : réglages. Tant que `base` est vide, le site est en mode essai avec des exemples.
+
+## Ouvrir pour de vrai
+1. Passer `base.sql` sur le projet Supabase (tout est préfixé `bcv_`).
+2. Créer le compte de l'équipe dans Authentication, puis l'ajouter à `bcv_equipe` (dernière ligne de `base.sql`).
+3. Remplir `config.js` : adresse du projet, clé publique, téléphone, adresse, horaires.
+4. Retirer la ligne `noindex` de `index.html` pour apparaître sur Google.

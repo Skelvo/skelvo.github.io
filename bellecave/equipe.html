@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace équipe Bellecave</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b5321d">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="essai" id="essai" hidden><span class="large" style="display:block">Mode essai : ce que vous ajoutez reste sur cet appareil, personne d’autre ne le voit.</span></p>
+<header class="haut"><div class="large">
+  <nav class="barre"><a class="nom" href="./">Bellecave</a><span><a href="./">Voir le site</a> <button type="button" id="sortir" hidden>Se déconnecter</button></span></nav>
+  <div class="cagnotte" id="cagnotte" hidden>
+    <div><h1 style="font-size:22px">Cagnotte de l’équipe</h1><strong id="solde"></strong><span id="detail"></span></div>
+    <div><button type="button" class="bouton" id="ajouter">Ajouter une pièce</button><button type="button" class="bouton" id="depenser">Noter une dépense</button></div>
+  </div>
+</div></header>
+<main class="large">
+  <form class="connexion" id="connexion" hidden>
+    <h2>Connexion de l’équipe</h2>
+    <label class="champ">Adresse e-mail<input name="email" type="email" required autocomplete="username"></label>
+    <label class="champ">Mot de passe<input name="passe" type="password" required autocomplete="current-password"></label>
+    <p class="erreur" role="alert"></p><button class="bouton">Se connecter</button>
+  </form>
+  <div id="espace" hidden>
+    <div class="filtres" id="onglets" role="group" aria-label="Choisir la liste"></div>
+    <ul class="lignes" id="lignes"></ul>
+    <div class="vide" id="vide" hidden><h2></h2><p></p></div>
+  </div>
+</main>
+<dialog id="boite" aria-labelledby="titre-boite"></dialog>
+<div id="mot" role="status" hidden></div>
+<script type="module" src="equipe.js"></script>
+</body>
+</html>
