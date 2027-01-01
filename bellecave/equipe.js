@@ -1,3 +1,4 @@
+import { CONFIG } from './config.js';
 import { api, ESSAI, CATEGORIES, esc, euros, visuel, urlPhoto } from './donnees.js';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
@@ -129,7 +130,7 @@ $('#connexion').addEventListener('submit', async e => {
   try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); await charger(); } catch (x) { err.textContent = x.message; }
   b.disabled = false;
 });
-$('#essai').hidden = !ESSAI;
+$('#essai').hidden = !ESSAI; $('#demo').hidden = !CONFIG.maquette;
 if (entree()) charger();
 const relire = () => { if (!document.hidden && !boite.open && api.connecte()) charger(); };
 setInterval(relire, 60000); document.addEventListener('visibilitychange', relire);

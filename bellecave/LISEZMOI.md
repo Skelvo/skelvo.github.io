@@ -7,5 +7,6 @@
 ## Ouvrir pour de vrai
 1. Passer `base.sql` sur le projet Supabase (tout est préfixé `bcv_`).
 2. Créer le compte de l'équipe dans Authentication, puis l'ajouter à `bcv_equipe` (dernière ligne de `base.sql`).
-3. Remplir `config.js` : adresse du projet, clé publique, téléphone, adresse, horaires.
-4. Retirer la ligne `noindex` de `index.html` pour apparaître sur Google.
+3. Mettre `maquette` à `false` et effacer les pièces d'exemple (références EX-…).
+4. Vérifier `config.js` : adresse du projet, clé publique, téléphone, adresse, horaires.
+5. Retirer la ligne `noindex` de `index.html` pour apparaître sur Google.

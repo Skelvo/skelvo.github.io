@@ -6,7 +6,7 @@ const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
 const serre = t => sansAccent(t).replace(/[^a-z0-9]/g, '');
 const lireMoi = () => { try { return JSON.parse(localStorage.getItem('bcv-garage')) || {}; } catch { return {}; } };
 
-$('#essai').hidden = !ESSAI;
+$('#essai').hidden = !ESSAI && !CONFIG.maquette;
 $('#retrait').innerHTML = ['Bellecave', CONFIG.adresse, CONFIG.horaires].filter(Boolean).map(esc).join('<br>')
   + (CONFIG.telephone ? `<br><a href="tel:${esc(CONFIG.telephone.replace(/[^0-9+]/g, ''))}">${esc(CONFIG.telephone)}</a>` : '');
 
@@ -67,7 +67,7 @@ fiche.addEventListener('submit', async e => {
     await api.reserver(p.id, d.garage, tel, d.message.trim());
     try { localStorage.setItem('bcv-garage', JSON.stringify({ garage: d.garage, telephone: d.telephone })); } catch { }
     p.statut = 'reserve'; liste();
-    if (ouverte === p) f.outerHTML = `<div role="status"><h3>C’est réservé${ESSAI ? ' (pour de faux, le site est en test)' : ''}</h3><p>La pièce est mise de côté pour ${esc(d.garage)}. Donnez ce nom au comptoir.</p></div>`;
+    if (ouverte === p) f.outerHTML = `<div role="status"><h3>C’est réservé${ESSAI || CONFIG.maquette ? ' (pour de faux, c’est une maquette)' : ''}</h3><p>La pièce est mise de côté pour ${esc(d.garage)}. Donnez ce nom au comptoir.</p></div>`;
   } catch (x) {
     err.textContent = x.message; b.disabled = false; b.textContent = 'Réserver cette pièce';
     if (x.code === 'bcv_prise') { b.disabled = true; p.statut = 'reserve'; liste(); }
