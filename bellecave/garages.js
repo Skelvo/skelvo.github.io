@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=8';
-import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, ht, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=8';
+import { CONFIG } from './config.js?v=9';
+import { api, ESSAI, CATEGORIES, esc, ferie, fermeture, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=9';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -36,7 +36,7 @@ function liste() {
   $('#grille').innerHTML = vues.map(p => `<li><button type="button" class="carte${p.statut === 'reserve' ? ' prise' : ''}" data-id="${esc(p.id)}">
     <div class="image">${visuel(p)}${reduction(p) ? `<span class="remise">-${reduction(p)} %</span>` : ``}</div>
     <h3>${esc(p.titre)}</h3><p>${ETATS[p.etat]}${p.reference ? ` · Réf. ${esc(p.reference)}` : ''}</p>${compatible(p)}
-    <div class="ligne"><span class="prix">${origine(p)}${ht(p.prix)}</span><span class="aller">${p.statut === 'reserve' ? 'Réservée' : 'Réserver'}</span></div></button></li>`).join('');
+    <div class="ligne"><span class="prix">${origine(p)}${euros(p.prix)}</span><span class="aller">${p.statut === 'reserve' ? 'Réservée' : 'Réserver'}</span></div></button></li>`).join('');
   vide(vues.length ? '' : pieces.length ? 'Aucune pièce ne correspond' : 'Rien en vente pour l’instant', pieces.length ? 'Essayez une autre référence ou retirez un filtre.' : 'De nouvelles pièces arrivent régulièrement, repassez bientôt.');
 }
 const origine = p => reduction(p) ? `<s><span class="cache">Prix d’origine </span>${euros(p.prix_origine)}</s>` : '';
@@ -71,7 +71,7 @@ function ouvrir(p) {
   const lignes = [['État', ETATS[p.etat]], ['Référence', p.reference], ['Marque', p.marque]].filter(l => l[1]);
   fiche.innerHTML = `<div class="fiche"><div><div class="image" id="grande">${visuel(p)}</div>${p.photos.length > 1 ? `<div class="vignettes">${p.photos.map((x, i) => `<button type="button" data-photo="${i}" aria-pressed="${!i}" aria-label="Photo ${i + 1}"><img src="${esc(urlPhoto(x))}" alt=""></button>`).join('')}</div>` : ''}</div>
   <div class="texte"><div class="tete"><h2 id="titre-fiche">${esc(p.titre)}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
-  <p class="gros">${ht(p.prix)}${reduction(p) ? ` ${origine(p)}<b class="remise">-${reduction(p)} %</b>` : ``}</p><dl>${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${vehicules(p).length ? `<div class="compat"><h3>Véhicules compatibles</h3><ul>${vehicules(p).map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : ''}${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
+  <p class="gros">${euros(p.prix)}${reduction(p) ? ` ${origine(p)}<b class="remise">-${reduction(p)} %</b>` : ``}</p><dl>${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${vehicules(p).length ? `<div class="compat"><h3>Véhicules compatibles</h3><ul>${vehicules(p).map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : ''}${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
   ${p.statut === 'reserve' ? '<p><strong>Cette pièce est déjà réservée.</strong></p>' : `<form id="resa">
     <div class="duo"><label class="champ">Prénom<input name="prenom" required maxlength="60" autocomplete="given-name" value="${esc(moi.prenom)}"></label>
     <label class="champ">Nom<input name="nom" required maxlength="60" autocomplete="family-name" value="${esc(moi.nom)}"></label></div>

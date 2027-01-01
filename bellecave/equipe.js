@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=8';
-import { api, ESSAI, CATEGORIES, esc, euros, ht, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=8';
+import { CONFIG } from './config.js?v=9';
+import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=9';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -15,13 +15,46 @@ function entree() {
   $('#connexion').hidden = ok; $('#espace').hidden = $('#cagnotte').hidden = !ok; $('#sortir').hidden = !ok || ESSAI;
   return ok;
 }
+/* ---------- Alertes : sur iPhone, seulement depuis l'appli ajoutée à l'écran d'accueil ---------- */
+const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const APPLI = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const POSSIBLE = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const veilleur = async () => { await navigator.serviceWorker.register('sw.js'); return navigator.serviceWorker.ready; };
+const abonnement = async () => POSSIBLE ? (await navigator.serviceWorker.getRegistration('./'))?.pushManager.getSubscription() : null;
+async function alertes() {
+  const z = $('#alertes'), dire = (t, p, b) => { z.hidden = false; z.innerHTML = `<div><h2>${t}</h2><p>${p}</p></div>${b ? `<button type="button" class="bouton" data-alerte>${b}</button>` : ''}`; };
+  z.hidden = true;
+  if (ESSAI) return;
+  if (IPHONE && !APPLI) return dire('Recevoir les réservations sur cet iPhone', 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’appli Bellecave et connectez-vous dedans pour activer les alertes.');
+  if (!api.connecte()) return;
+  if (!POSSIBLE) return dire('Alertes impossibles ici', 'Ce navigateur ne sait pas recevoir d’alertes. Mettez le téléphone à jour ou essayez un autre navigateur.');
+  if (Notification.permission === 'denied') return dire('Alertes bloquées', 'Autorisez les notifications de Bellecave dans les réglages du téléphone, puis rouvrez cette page.');
+  const a = Notification.permission === 'granted' && await abonnement().catch(() => null);
+  if (!a) return dire('Soyez prévenu à chaque réservation', 'Ce téléphone sonnera dès qu’un garage réserve une pièce.', 'Activer les alertes');
+  try { await api.alerter(a.toJSON(), false); } catch (x) { if (x.code !== 'session') dire('Alertes non vérifiées', 'La connexion a échoué. Rouvrez cette page dans un instant.'); }
+}
+$('#alertes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-alerte]'); if (!b) return;
+  b.disabled = true; b.textContent = 'Activation…';
+  try {
+    if (await Notification.requestPermission() === 'granted') { // à demander en premier, juste après le toucher
+      const [v, cle] = await Promise.all([veilleur(), api.cleAlerte()]);
+      if (!cle) throw Error('Les alertes ne sont pas encore prêtes.');
+      const a = await v.pushManager.getSubscription() || await v.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(cle.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+      await api.alerter(a.toJSON(), true); mot('Alertes activées. Un message d’essai arrive.');
+    }
+  } catch (x) { x.code === 'session' ? souci(x) : mot(x.name === 'Error' ? x.message : 'Les alertes n’ont pas pu être activées. Réessayez.'); }
+  alertes();
+});
+if (POSSIBLE) navigator.serviceWorker.addEventListener('message', () => relire());
+
 async function charger() { try { d = await api.equipe(); montrer(); } catch (x) { souci(x); } }
 
 function montrer() {
   const par = s => d.pieces.filter(p => p.statut === s), somme = (l, c) => l.reduce((t, x) => t + Math.round(x[c] * 100), 0) / 100;
   const ventes = somme(par('vendu'), 'prix'), sorties = somme(d.depenses, 'montant');
   $('#solde').textContent = euros(Math.round((ventes - sorties) * 100) / 100);
-  $('#detail').textContent = `${euros(ventes)} de ventes hors taxes, ${euros(sorties)} dépensés`;
+  $('#detail').textContent = `${euros(ventes)} de ventes, ${euros(sorties)} dépensés`;
   const noms = { reserve: ['À remettre', par('reserve').length], dispo: ['En vente', par('dispo').length], vendu: ['Vendues', par('vendu').length], depenses: ['Dépenses', d.depenses.length] };
   $('#onglets').innerHTML = Object.entries(noms).map(([k, [n, c]]) => `<button type="button" data-o="${k}" aria-pressed="${k === onglet}">${n} (${c})</button>`).join('');
   document.title = `${noms.reserve[1] ? `(${noms.reserve[1]}) ` : ''}Espace équipe Bellecave`;
@@ -35,7 +68,7 @@ function montrer() {
     ? l.map(x => `<li data-id="${esc(x.id)}"><div><h3>${esc(x.libelle)}, ${euros(x.montant)}</h3><p>${jour(x.cree_le)}</p></div><div class="actions">${b('effacer', 'Retirer')}</div></li>`).join('')
     : l.map(p => {
       const r = d.reservations.find(r => r.piece_id === p.id);
-      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${ht(p.prix)}${reduction(p) ? ` <small>au lieu de ${euros(p.prix_origine)}, -${reduction(p)} %</small>` : ''}</h3>
+      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${euros(p.prix)}${reduction(p) ? ` <small>au lieu de ${euros(p.prix_origine)}, -${reduction(p)} %</small>` : ''}</h3>
       ${r ? `<p class="suivi${r.garde_jusqu && new Date(r.garde_jusqu) < new Date() ? ' tard' : ''}">${suivi(r)}</p>${r.retrait ? `<p class="qui">Veut passer ${esc(vers(r.retrait))}</p>` : ''}<p class="qui"><strong>${esc(r.garage)}</strong>, ${esc(r.prenom)} ${esc(r.nom)}<br><a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Demande reçue le ${jour(r.cree_le)}</p>` : ''}
       <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(vehicules(p).join(', ')), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
       <div class="actions">${{ reserve: (r && !r.garde_jusqu ? b('garder', 'Rappelé, garder 48 h', 0) : '') + b('vendu', 'Payée et remise', r && !r.garde_jusqu) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
@@ -63,8 +96,8 @@ function formulaire(p) {
   boite.innerHTML = `<form class="formulaire" id="piece"><div class="tete"><h2 id="titre-boite">${edite ? 'Modifier la pièce' : 'Ajouter une pièce'}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
   <label class="champ">Photos, 4 au maximum<input id="fichiers" type="file" accept="image/*" multiple></label><div class="choix" id="choix"></div>
   <label class="champ">Nom de la pièce<input name="titre" required minlength="2" maxlength="90" value="${esc(p.titre)}" placeholder="Alternateur"></label>
-  <div class="duo"><label class="champ">Prix de vente HT<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">Prix d’origine HT<input name="prix_origine" inputmode="decimal" value="${p.prix_origine == null ? '' : String(p.prix_origine).replace('.', ',')}"></label></div>
-  <p class="petit">Le prix d’origine est le vrai prix de la pièce neuve. Laissez vide si vous ne le connaissez pas.</p>
+  <div class="duo"><label class="champ">Prix de vente<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">Prix d’origine<input name="prix_origine" inputmode="decimal" value="${p.prix_origine == null ? '' : String(p.prix_origine).replace('.', ',')}"></label></div>
+  <p class="petit">Le prix d’origine est le vrai prix garage de la pièce neuve, hors taxes. Laissez vide si vous ne le connaissez pas.</p>
   <label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
@@ -137,13 +170,16 @@ $('#lignes').addEventListener('click', async e => {
 $('#onglets').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) { onglet = b.dataset.o; montrer(); $(`[data-o=${onglet}]`).focus(); } });
 $('#ajouter').addEventListener('click', () => formulaire());
 $('#depenser').addEventListener('click', depense);
-$('#sortir').addEventListener('click', () => { api.deconnexion(); d = { pieces: [], reservations: [], depenses: [] }; $('#lignes').replaceChildren(); entree(); });
+$('#sortir').addEventListener('click', async () => {
+  try { const a = await Promise.race([abonnement(), new Promise(r => setTimeout(r, 1500))]); if (a) { await api.taire(a.endpoint); await a.unsubscribe(); } } catch { } // plus d'alerte sur un téléphone déconnecté
+  api.deconnexion(); d = { pieces: [], reservations: [], depenses: [] }; $('#lignes').replaceChildren(); entree(); alertes(); });
 $('#connexion').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button'), err = f.querySelector('.erreur'); err.textContent = ''; b.disabled = true;
-  try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); await charger(); } catch (x) { err.textContent = x.message; }
+  try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); alertes(); await charger(); } catch (x) { err.textContent = x.message; }
   b.disabled = false;
 });
 $('#essai').hidden = !ESSAI; $('#demo').hidden = !CONFIG.maquette;
 if (entree()) charger();
+alertes();
 const relire = () => { if (!document.hidden && !boite.open && api.connecte()) charger(); };
 setInterval(relire, 60000); document.addEventListener('visibilitychange', relire);

@@ -1,11 +1,10 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=8';
+import { CONFIG } from './config.js?v=9';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const euros = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
-export const ht = n => `${euros(n)} <small>HT</small>`;
 export const reduction = p => p.prix_origine > p.prix ? Math.floor((1 - p.prix / p.prix_origine) * 100) : 0;
 export const vehicules = p => p.vehicule.split('\n').map(v => v.trim()).filter(Boolean);
 export const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -92,6 +91,9 @@ const nuage = {
   pieces: async () => (await tout(brut, 'rest/v1/bcv_pieces?select=*&statut=neq.vendu&order=cree_le.desc,id')).map(propre),
   reserver: (id, r) => brut('rest/v1/rpc/bcv_reserver', { method: 'POST', body: JSON.stringify({ p_piece: id, p_nom: r.nom, p_prenom: r.prenom, p_garage: r.garage, p_telephone: r.telephone, p_retrait: r.retrait, p_message: r.message }) }),
   garder: id => prive('rest/v1/rpc/bcv_garder', { method: 'POST', body: JSON.stringify({ p_piece: id }) }),
+  cleAlerte: () => prive('rest/v1/rpc/bcv_cle_alerte', { method: 'POST', body: '{}' }),
+  alerter: (a, essai) => prive('rest/v1/rpc/bcv_alerter', { method: 'POST', body: JSON.stringify({ p_endpoint: a.endpoint, p_p256dh: a.keys.p256dh, p_auth: a.keys.auth, p_essai: essai }) }),
+  taire: endpoint => prive('rest/v1/rpc/bcv_taire', { method: 'POST', body: JSON.stringify({ p_endpoint: endpoint }) }),
   async equipe() {
     const [pieces, reservations, depenses] = await Promise.all([
       tout(prive, 'rest/v1/bcv_pieces?select=*&order=cree_le.desc,id'), tout(prive, 'rest/v1/bcv_reservations?select=*&order=cree_le,piece_id'), tout(prive, 'rest/v1/bcv_depenses?select=*&order=cree_le.desc,id')]);

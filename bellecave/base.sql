@@ -226,5 +226,69 @@ begin
   if not found then raise exception 'absent'; end if;
 end $$;
 
+-- ---------- Mise à jour 4 ----------
+-- Alertes sur les téléphones de l'équipe (fonction Supabase bcv-alerte, code dans alerte/index.ts, sans vérification JWT).
+create table public.bcv_interne (nom text primary key, valeur text not null);
+create table public.bcv_alertes (
+  endpoint text primary key check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  user_id uuid not null references public.bcv_equipe(user_id) on delete cascade,
+  cree_le timestamptz not null default now()
+);
+create index bcv_alertes_membre on public.bcv_alertes (user_id);
+alter table public.bcv_interne enable row level security;
+alter table public.bcv_alertes enable row level security;
+revoke all on public.bcv_interne, public.bcv_alertes from anon, authenticated;
+grant all on public.bcv_interne, public.bcv_alertes to service_role;
+insert into public.bcv_interne values ('secret', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''));
+
+-- Une panne d'alerte ne doit jamais empêcher une réservation.
+create function public.bcv_prevenir(corps jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://aitbhskkwoqmoqfpogph.supabase.co/functions/v1/bcv-alerte',
+    body := corps,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bcv-secret', (select valeur from public.bcv_interne where nom = 'secret')),
+    timeout_milliseconds := 20000);
+exception when others then raise warning 'bcv_prevenir : %', sqlerrm;
+end $$;
+create function public.bcv_reservation_recue() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.bcv_prevenir(jsonb_build_object('piece', new.piece_id));
+  return null;
+end $$;
+create trigger bcv_alerte after insert on public.bcv_reservations
+  for each row execute function public.bcv_reservation_recue();
+
+create function public.bcv_cle_alerte() returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  return (select valeur::jsonb ->> 'publicKey' from public.bcv_interne where nom = 'vapid');
+end $$;
+-- p_essai : envoie tout de suite une alerte de confirmation à ce téléphone.
+create function public.bcv_alerter(p_endpoint text, p_p256dh text, p_auth text, p_essai boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  insert into public.bcv_alertes (endpoint, p256dh, auth, user_id) values (p_endpoint, p_p256dh, p_auth, auth.uid())
+    on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, user_id = excluded.user_id;
+  if p_essai then
+    perform public.bcv_prevenir(jsonb_build_object('abonnement', jsonb_build_object('endpoint', p_endpoint, 'p256dh', p_p256dh, 'auth', p_auth)));
+  end if;
+end $$;
+create function public.bcv_taire(p_endpoint text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  delete from public.bcv_alertes where endpoint = p_endpoint;
+end $$;
+revoke all on function public.bcv_prevenir(jsonb), public.bcv_reservation_recue(), public.bcv_cle_alerte(),
+  public.bcv_alerter(text,text,text,boolean), public.bcv_taire(text) from public, anon, authenticated;
+grant execute on function public.bcv_cle_alerte(), public.bcv_alerter(text,text,text,boolean), public.bcv_taire(text) to authenticated;
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

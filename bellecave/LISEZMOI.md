@@ -17,9 +17,12 @@
 3. Après 48 heures, la ligne le signale. Rien n'est remis en vente tout seul : c'est l'équipe qui décide.
 4. « Payée et remise » compte la vente et efface les coordonnées du garage.
 
+## Les alertes sur téléphone
+Sur iPhone : ouvrir `equipe.html` dans Safari, Partager, « Sur l'écran d'accueil », ouvrir l'appli, se connecter, puis « Activer les alertes ». Chaque membre le fait sur son téléphone. L'envoi passe par la fonction Supabase `bcv-alerte` (code dans `alerte/index.ts`) ; ses clés sont créées et gardées dans la base.
+
 Les jours fériés sont fermés automatiquement ; les autres fermetures s'ajoutent dans `config.js` (`fermetures`). Si tout est fermé pendant 48 heures, le site propose le jour ouvert suivant. Le garage doit accepter le paiement en espèces pour réserver.
 
-Les prix sont saisis et affichés hors taxes. Si le prix d'origine est rempli, le site affiche la réduction. Les véhicules compatibles s'écrivent un par ligne.
+Le prix affiché est le prix à payer au comptoir. Si le prix d'origine est rempli, le site affiche la réduction. Les véhicules compatibles s'écrivent un par ligne.
 
 ## Quand on modifie un fichier .js ou .css
 
