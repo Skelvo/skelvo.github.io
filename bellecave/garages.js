@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=6';
-import { api, ESSAI, CATEGORIES, esc, ht, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=6';
+import { CONFIG } from './config.js?v=7';
+import { api, ESSAI, CATEGORIES, esc, ht, euros, reduction, vehicules, sansAccent, visuel, urlPhoto } from './donnees.js?v=7';
 const $ = s => document.querySelector(s), fiche = $('#fiche');
 let pieces = [], categorie = '', etat = '', ouverte = null;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -34,11 +34,34 @@ function liste() {
   }).sort((a, b) => (a.statut === 'reserve') - (b.statut === 'reserve') || ($('#tri').value === 'prix' ? a.prix - b.prix : 0));
   $('#compte').textContent = vues.length ? `${vues.length} pièce${vues.length > 1 ? 's' : ''}` : '';
   $('#grille').innerHTML = vues.map(p => `<li><button type="button" class="carte${p.statut === 'reserve' ? ' prise' : ''}" data-id="${esc(p.id)}">
-    <div class="image">${visuel(p)}</div>
+    <div class="image">${visuel(p)}${reduction(p) ? `<span class="remise">-${reduction(p)} %</span>` : ``}</div>
     <h3>${esc(p.titre)}</h3><p>${ETATS[p.etat]}${p.reference ? ` · Réf. ${esc(p.reference)}` : ''}</p>${compatible(p)}
-    <div class="ligne"><span class="prix">${ht(p.prix)}</span><span class="aller">${p.statut === 'reserve' ? 'Réservée' : 'Réserver'}</span></div></button></li>`).join('');
+    <div class="ligne"><span class="prix">${origine(p)}${ht(p.prix)}</span><span class="aller">${p.statut === 'reserve' ? 'Réservée' : 'Réserver'}</span></div></button></li>`).join('');
   vide(vues.length ? '' : pieces.length ? 'Aucune pièce ne correspond' : 'Rien en vente pour l’instant', pieces.length ? 'Essayez une autre référence ou retirez un filtre.' : 'De nouvelles pièces arrivent régulièrement, repassez bientôt.');
 }
+const origine = p => reduction(p) ? `<s><span class="cache">Prix d’origine </span>${euros(p.prix_origine)}</s>` : '';
+
+/* ---------- Passage au comptoir : dans les 48 heures, aux heures d'ouverture ---------- */
+const OUVERT = CONFIG.horaires?.length ? CONFIG.horaires : [['', '', [1, 2, 3, 4, 5, 6], [['8:00', '18:00']]]];
+const minutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const heure = d => `${d.getHours()} h${d.getMinutes() ? ' ' + String(d.getMinutes()).padStart(2, '0') : ''}`;
+function passages() {
+  const debut = Date.now() + 36e5, fin = Date.now() + 48 * 36e5, jours = []; // une heure d'avance, le temps du rappel
+  for (let n = 0; n < 3; n++) {
+    const j = new Date(); j.setHours(0, 0, 0, 0); j.setDate(j.getDate() + n);
+    const creneaux = [];
+    for (const [de, a] of OUVERT.find(o => o[2].includes(j.getDay()))?.[3] || []) for (let m = minutes(de); m < minutes(a); m += 30) {
+      const d = new Date(j); d.setHours(0, m); if (d >= debut && d <= fin) creneaux.push(d);
+    }
+    jours.push({ ouvert: !!OUVERT.find(o => o[2].includes(j.getDay()))?.[3]?.length, nom: ['Aujourd’hui', 'Demain', 'Après-demain'][n], j, creneaux });
+  }
+  return jours;
+}
+const choixHeures = c => '<option value="">Choisir</option>' + c.map(d => `<option value="${d.toISOString()}">Vers ${heure(d)}</option>`).join('');
+const choixJour = () => `<fieldset class="jours"><legend>Quel jour passez-vous ?</legend>${passages().map(({ nom, j, creneaux, ouvert }, i) => `<label${creneaux.length ? '' : ' class="ferme"'}><input type="radio" name="jour" value="${i}" required${creneaux.length ? '' : ' disabled'}><span><small>${nom}</small><b>${j.getDate()}</b><small>${creneaux.length ? j.toLocaleDateString('fr-FR', { weekday: 'long' }) : !ouvert ? 'Fermé' : i ? 'Trop loin' : 'Trop tard'}</small></span></label>`).join('')}</fieldset>
+    <label class="champ">Vers quelle heure ?<select name="retrait" id="heures" required disabled><option value="">Choisissez d’abord le jour</option></select></label>`;
+const quand = t => { const d = new Date(t); return `${passages().find(x => x.j.toDateString() === d.toDateString())?.nom.toLowerCase() || d.toLocaleDateString('fr-FR', { weekday: 'long' })} vers ${heure(d)}`; };
+
 function compatible(p) { const v = vehicules(p); return v.length ? `<p class="auto">${esc(v[0])}${v.length > 1 ? ` <b>+${v.length - 1}</b>` : ''}</p>` : ''; }
 function vide(t, d) { $('#vide').hidden = !t; $('#vide h2').textContent = t; $('#vide p').textContent = d; $('#vide button').hidden = !pieces.length; }
 
@@ -47,14 +70,15 @@ function ouvrir(p) {
   const lignes = [['État', ETATS[p.etat]], ['Référence', p.reference], ['Marque', p.marque]].filter(l => l[1]);
   fiche.innerHTML = `<div class="fiche"><div><div class="image" id="grande">${visuel(p)}</div>${p.photos.length > 1 ? `<div class="vignettes">${p.photos.map((x, i) => `<button type="button" data-photo="${i}" aria-pressed="${!i}" aria-label="Photo ${i + 1}"><img src="${esc(urlPhoto(x))}" alt=""></button>`).join('')}</div>` : ''}</div>
   <div class="texte"><div class="tete"><h2 id="titre-fiche">${esc(p.titre)}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
-  <p class="gros">${ht(p.prix)}</p><dl>${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${vehicules(p).length ? `<div class="compat"><h3>Véhicules compatibles</h3><ul>${vehicules(p).map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : ''}${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
+  <p class="gros">${ht(p.prix)}${reduction(p) ? ` ${origine(p)}<b class="remise">-${reduction(p)} %</b>` : ``}</p><dl>${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${vehicules(p).length ? `<div class="compat"><h3>Véhicules compatibles</h3><ul>${vehicules(p).map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : ''}${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
   ${p.statut === 'reserve' ? '<p><strong>Cette pièce est déjà réservée.</strong></p>' : `<form id="resa">
     <div class="duo"><label class="champ">Prénom<input name="prenom" required maxlength="60" autocomplete="given-name" value="${esc(moi.prenom)}"></label>
     <label class="champ">Nom<input name="nom" required maxlength="60" autocomplete="family-name" value="${esc(moi.nom)}"></label></div>
     <label class="champ">Nom du garage<input name="garage" required minlength="2" maxlength="80" autocomplete="organization" value="${esc(moi.garage)}"></label>
     <label class="champ">Téléphone<input name="telephone" type="tel" required maxlength="22" autocomplete="tel" value="${esc(moi.telephone)}"></label>
-    <label class="champ">Message, si besoin<input name="message" maxlength="300" placeholder="Je passe demain matin"></label>
-    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer, puis garde la pièce 48 heures. Vous payez au comptoir.</p></form>`}
+    ${choixJour()}
+    <label class="champ">Message, si besoin<input name="message" maxlength="300"></label>
+    <p class="erreur" role="alert"></p><button class="bouton">Réserver cette pièce</button><p class="petit">Le magasin vous rappelle pour confirmer que la pièce est bien là, puis la garde 48 heures. Vous payez au comptoir.</p></form>`}
   <button type="button" class="bouton clair" id="partager">Copier le lien</button></div></div>`;
   if (!fiche.open) fiche.showModal();
   history.replaceState(null, '', '#' + p.id);
@@ -67,6 +91,10 @@ fiche.addEventListener('click', async e => {
   if (v) { $('#grande').innerHTML = visuel(ouverte, +v.dataset.photo); fiche.querySelectorAll('[data-photo]').forEach(b => b.setAttribute('aria-pressed', b === v)); }
   if (e.target.id === 'partager') { try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Lien copié'; } catch { prompt('Lien de la pièce', location.href); } }
 });
+fiche.addEventListener('change', e => {
+  if (e.target.name !== 'jour') return;
+  const h = $('#heures'); h.disabled = false; h.innerHTML = choixHeures(passages()[+e.target.value].creneaux);
+});
 fiche.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, d = Object.fromEntries(new FormData(f)), err = f.querySelector('.erreur'), b = f.querySelector('.bouton'), p = ouverte;
@@ -75,12 +103,13 @@ fiche.addEventListener('submit', async e => {
   if (!d.nom || !d.prenom) return void (err.textContent = 'Indiquez votre prénom et votre nom.');
   if (d.garage.length < 2) return void (err.textContent = 'Indiquez le nom du garage.');
   if (!/^\+?\d{9,15}$/.test(tel)) return void (err.textContent = 'Vérifiez le numéro de téléphone.');
-  b.disabled = true; b.textContent = 'Réservation…';
+  if (!d.retrait) return void (err.textContent = 'Choisissez le jour et l’heure de votre passage.');
+  delete d.jour; b.disabled = true; b.textContent = 'Réservation…';
   try {
     await api.reserver(p.id, { ...d, telephone: tel });
     try { localStorage.setItem('bcv-garage', JSON.stringify({ nom: d.nom, prenom: d.prenom, garage: d.garage, telephone: d.telephone })); } catch { }
     p.statut = 'reserve'; liste();
-    if (ouverte === p) f.outerHTML = `<div role="status"><h3>Demande envoyée</h3><p>${ESSAI || CONFIG.maquette ? 'C’est une maquette : personne ne vous rappellera pour cette pièce d’exemple.' : `Le magasin vous rappelle au ${esc(d.telephone)}. Après l’appel, la pièce est gardée 48 heures au nom de ${esc(d.garage)}.`}</p></div>`;
+    if (ouverte === p) f.outerHTML = `<div role="status"><h3>Demande envoyée</h3><p>${ESSAI || CONFIG.maquette ? 'C’est une maquette : personne ne vous rappellera pour cette pièce d’exemple.' : `Le magasin vous rappelle au ${esc(d.telephone)}. Attendez son appel avant de venir : il confirme que la pièce est bien là et la garde 48 heures au nom de ${esc(d.garage)}.`}</p><p>Passage prévu : <strong>${quand(d.retrait)}</strong>.</p></div>`;
   } catch (x) {
     err.textContent = x.message; b.disabled = false; b.textContent = 'Réserver cette pièce';
     if (x.code === 'bcv_prise') { b.disabled = true; p.statut = 'reserve'; liste(); }

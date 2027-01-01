@@ -1,11 +1,12 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=6';
+import { CONFIG } from './config.js?v=7';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const euros = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
 export const ht = n => `${euros(n)} <small>HT</small>`;
+export const reduction = p => p.prix_origine > p.prix ? Math.floor((1 - p.prix / p.prix_origine) * 100) : 0;
 export const vehicules = p => p.vehicule.split('\n').map(v => v.trim()).filter(Boolean);
 export const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const DESSINS = {
@@ -25,6 +26,7 @@ export const visuel = (p, i = 0) => p.photos[i] ? `<img src="${esc(urlPhoto(p.ph
 const ERREURS = {
   bcv_prise: 'Cette pièce vient d’être réservée par un autre garage.',
   bcv_trop: 'Trop de réservations en cours. Appelez le comptoir.',
+  bcv_heure: 'Cette heure de passage n’est plus possible. Choisissez-en une autre.',
   bcv_invalide: 'Vérifiez les noms et le téléphone.',
 };
 const dire = code => Object.assign(Error(ERREURS[code] || 'Ça n’a pas marché. Vérifiez la connexion et réessayez.'), { code });
@@ -64,7 +66,7 @@ const tout = async (lire, chemin) => {
   const r = [];
   for (let n = 0; ; n += 1000) { const l = await lire(`${chemin}&limit=1000&offset=${n}`); r.push(...l); if (l.length < 1000) return r; }
 };
-const propre = p => ({ ...p, prix: Number(p.prix) });
+const propre = p => ({ ...p, prix: Number(p.prix), prix_origine: p.prix_origine == null ? null : Number(p.prix_origine) });
 const rend = { Prefer: 'return=representation' };
 const exiger = l => { if (!l?.length) throw dire('absent'); return l; };
 
@@ -77,7 +79,7 @@ const nuage = {
   },
   deconnexion() { garder(null); },
   pieces: async () => (await tout(brut, 'rest/v1/bcv_pieces?select=*&statut=neq.vendu&order=cree_le.desc,id')).map(propre),
-  reserver: (id, r) => brut('rest/v1/rpc/bcv_reserver', { method: 'POST', body: JSON.stringify({ p_piece: id, p_nom: r.nom, p_prenom: r.prenom, p_garage: r.garage, p_telephone: r.telephone, p_message: r.message }) }),
+  reserver: (id, r) => brut('rest/v1/rpc/bcv_reserver', { method: 'POST', body: JSON.stringify({ p_piece: id, p_nom: r.nom, p_prenom: r.prenom, p_garage: r.garage, p_telephone: r.telephone, p_retrait: r.retrait, p_message: r.message }) }),
   garder: id => prive('rest/v1/rpc/bcv_garder', { method: 'POST', body: JSON.stringify({ p_piece: id }) }),
   async equipe() {
     const [pieces, reservations, depenses] = await Promise.all([
@@ -100,8 +102,9 @@ const nuage = {
 };
 
 /* ---------- Mode essai ---------- */
-const CLE_ESSAI = 'bcv-essai-3';
+const CLE_ESSAI = 'bcv-essai-4';
 const PHOTOS = ['disque', 'alternateur', 'retroviseur', 'filtre', 'amortisseur', 'phare', 'courroie'];
+const ORIGINES = [62, 180, 74, 14, null, 145, 38];
 const exemples = () => {
   const l = [
     ['Disque de frein avant', 'freinage', 'neuf', 25, 'Exemple A', 'EX-1001', 'Citadine essence, 2012 à 2018\nCitadine diesel, 2013 à 2018\nDiamètre 280 mm uniquement', 'Carton abîmé, disque jamais monté.'],
@@ -112,8 +115,8 @@ const exemples = () => {
     ['Phare avant', 'eclairage', 'occasion', 30, '', 'EX-6098', 'Citadine, 2015 à 2019', 'Une petite rayure sur la vitre.'],
     ['Courroie de distribution', 'moteur', 'neuf', 12, 'Exemple B', 'EX-7201', 'Diesel 1.6', 'Jamais montée, emballage perdu.'],
   ];
-  const pieces = l.map(([titre, categorie, etat, prix, marque, reference, vehicule, notes], i) => ({ id: 'ex' + i, titre, categorie, etat, prix, marque, reference, vehicule, notes, photos: [`exemples/${PHOTOS[i]}.jpg`], statut: i === 4 ? 'reserve' : 'dispo', cree_le: new Date(Date.now() - i * 7e7).toISOString(), vendu_le: null }));
-  return { pieces, reservations: [{ piece_id: 'ex4', nom: 'Exemple', prenom: 'Camille', garage: 'Garage exemple', telephone: '0555555555', message: 'Je passe demain matin.', garde_jusqu: null, cree_le: new Date().toISOString() }], depenses: [] };
+  const pieces = l.map(([titre, categorie, etat, prix, marque, reference, vehicule, notes], i) => ({ id: 'ex' + i, titre, categorie, etat, prix, prix_origine: ORIGINES[i], marque, reference, vehicule, notes, photos: [`exemples/${PHOTOS[i]}.jpg`], statut: i === 4 ? 'reserve' : 'dispo', cree_le: new Date(Date.now() - i * 7e7).toISOString(), vendu_le: null }));
+  return { pieces, reservations: [{ piece_id: 'ex4', nom: 'Exemple', prenom: 'Camille', garage: 'Garage exemple', telephone: '0555555555', message: 'Je passe demain matin.', garde_jusqu: null, retrait: new Date(Math.ceil(Date.now() / 18e5) * 18e5 + 36e5).toISOString(), cree_le: new Date().toISOString() }], depenses: [] };
 };
 const lireEssai = () => { try { const d = JSON.parse(localStorage.getItem(CLE_ESSAI)); if (d?.pieces) return d; } catch { } return exemples(); };
 const change = f => {

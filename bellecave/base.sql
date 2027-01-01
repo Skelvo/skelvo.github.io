@@ -155,5 +155,40 @@ revoke all on function public.bcv_reserver(uuid,text,text,text,text,text), publi
 grant execute on function public.bcv_reserver(uuid,text,text,text,text,text) to anon, authenticated;
 grant execute on function public.bcv_garder(uuid) to authenticated;
 
+-- ---------- Mise à jour 2 ----------
+-- Prix d'origine (pour afficher la réduction) et passage prévu par le garage.
+alter table public.bcv_pieces add column prix_origine numeric(8,2) check (prix_origine > prix);
+alter table public.bcv_reservations add column retrait timestamptz;
+
+drop function public.bcv_reserver(uuid,text,text,text,text,text);
+-- Seule porte ouverte au public : réserver une pièce encore disponible.
+create function public.bcv_reserver(p_piece uuid, p_nom text, p_prenom text, p_garage text, p_telephone text, p_retrait timestamptz, p_message text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare tel text := regexp_replace(coalesce(p_telephone,''), '[^0-9+]', '', 'g');
+begin
+  if char_length(btrim(coalesce(p_garage,''))) not between 2 and 80
+     or char_length(btrim(coalesce(p_nom,''))) not between 1 and 60
+     or char_length(btrim(coalesce(p_prenom,''))) not between 1 and 60
+     or tel !~ '^\+?[0-9]{9,15}$' or char_length(coalesce(p_message,'')) > 300 then
+    raise exception 'bcv_invalide';
+  end if;
+  -- Passage dans les 48 heures, avec un peu de marge pour une page restée ouverte.
+  if p_retrait is null or p_retrait < now() - interval '30 minutes' or p_retrait > now() + interval '48 hours 30 minutes' then
+    raise exception 'bcv_heure';
+  end if;
+  -- Un seul passage à la fois, sinon des envois simultanés contournent les limites.
+  perform pg_advisory_xact_lock(hashtext('bcv_reserver'));
+  if (select count(*) from public.bcv_reservations where telephone = tel) >= 10
+     or (select count(*) from public.bcv_reservations where cree_le > now() - interval '1 hour') >= 40 then
+    raise exception 'bcv_trop';
+  end if;
+  update public.bcv_pieces set statut = 'reserve' where id = p_piece and statut = 'dispo';
+  if not found then raise exception 'bcv_prise'; end if;
+  insert into public.bcv_reservations (piece_id, nom, prenom, garage, telephone, retrait, message)
+    values (p_piece, btrim(p_nom), btrim(p_prenom), btrim(p_garage), tel, p_retrait, btrim(coalesce(p_message,'')));
+end $$;
+revoke all on function public.bcv_reserver(uuid,text,text,text,text,timestamptz,text) from public, anon, authenticated;
+grant execute on function public.bcv_reserver(uuid,text,text,text,text,timestamptz,text) to anon, authenticated;
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

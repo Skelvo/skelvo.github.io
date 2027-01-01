@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=6';
-import { api, ESSAI, CATEGORIES, esc, euros, ht, vehicules, visuel, urlPhoto } from './donnees.js?v=6';
+import { CONFIG } from './config.js?v=7';
+import { api, ESSAI, CATEGORIES, esc, euros, ht, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=7';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -7,6 +7,7 @@ const jour = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: '
 const mot = t => { $('#mot').textContent = t; $('#mot').hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => { $('#mot').hidden = true; }, 4500); };
 const souci = x => { if (x.code === 'session') { if (boite.open) boite.close(); entree(); } mot(x.message); };
 
+const vers = t => { const x = new Date(t); return `${x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} vers ${x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; };
 const suivi = r => !r.garde_jusqu ? 'À rappeler' : new Date(r.garde_jusqu) < new Date() ? 'Les 48 heures sont passées' : `Gardée jusqu’au ${jour(r.garde_jusqu)}`;
 
 function entree() {
@@ -26,14 +27,16 @@ function montrer() {
   document.title = `${noms.reserve[1] ? `(${noms.reserve[1]}) ` : ''}Espace équipe Bellecave`;
   const b = (a, t, clair = 1) => `<button type="button" class="bouton${clair ? ' clair' : ''}" data-a="${a}">${t}</button>`;
   let l = onglet === 'depenses' ? d.depenses : par(onglet);
+  const passage = p => d.reservations.find(r => r.piece_id === p.id)?.retrait || '9';
+  if (onglet === 'reserve') l.sort((x, y) => passage(x).localeCompare(passage(y)));
   if (onglet === 'vendu') l.sort((x, y) => y.vendu_le.localeCompare(x.vendu_le));
   $('#lignes').classList.toggle('sans', onglet === 'depenses');
   $('#lignes').innerHTML = onglet === 'depenses'
     ? l.map(x => `<li data-id="${esc(x.id)}"><div><h3>${esc(x.libelle)}, ${euros(x.montant)}</h3><p>${jour(x.cree_le)}</p></div><div class="actions">${b('effacer', 'Retirer')}</div></li>`).join('')
     : l.map(p => {
       const r = d.reservations.find(r => r.piece_id === p.id);
-      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${ht(p.prix)}</h3>
-      ${r ? `<p class="suivi${r.garde_jusqu && new Date(r.garde_jusqu) < new Date() ? ' tard' : ''}">${suivi(r)}</p><p class="qui"><strong>${esc(r.garage)}</strong>, ${esc(r.prenom)} ${esc(r.nom)}<br><a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Demande reçue le ${jour(r.cree_le)}</p>` : ''}
+      return `<li data-id="${esc(p.id)}"><div class="image">${visuel(p)}</div><div><h3>${esc(p.titre)}, ${ht(p.prix)}${reduction(p) ? ` <small>au lieu de ${euros(p.prix_origine)}, -${reduction(p)} %</small>` : ''}</h3>
+      ${r ? `<p class="suivi${r.garde_jusqu && new Date(r.garde_jusqu) < new Date() ? ' tard' : ''}">${suivi(r)}</p>${r.retrait ? `<p class="qui">Veut passer ${esc(vers(r.retrait))}</p>` : ''}<p class="qui"><strong>${esc(r.garage)}</strong>, ${esc(r.prenom)} ${esc(r.nom)}<br><a href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a></p>${r.message ? `<p class="qui">${esc(r.message)}</p>` : ''}<p>Demande reçue le ${jour(r.cree_le)}</p>` : ''}
       <p>${[ETATS[p.etat], p.reference && 'réf. ' + esc(p.reference), esc(vehicules(p).join(', ')), p.vendu_le && 'vendue le ' + jour(p.vendu_le)].filter(Boolean).join(', ')}</p></div>
       <div class="actions">${{ reserve: (r && !r.garde_jusqu ? b('garder', 'Rappelé, garder 48 h', 0) : '') + b('vendu', 'Payée et remise', r && !r.garde_jusqu) + b('dispo', 'Remettre en vente'), dispo: b('vendu', 'Vendue', 0) + b('modifier', 'Modifier') + b('supprimer', 'Supprimer'), vendu: b('dispo', 'Annuler la vente') }[onglet]}</div></li>`;
     }).join('');
@@ -60,7 +63,9 @@ function formulaire(p) {
   boite.innerHTML = `<form class="formulaire" id="piece"><div class="tete"><h2 id="titre-boite">${edite ? 'Modifier la pièce' : 'Ajouter une pièce'}</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
   <label class="champ">Photos, 4 au maximum<input id="fichiers" type="file" accept="image/*" multiple></label><div class="choix" id="choix"></div>
   <label class="champ">Nom de la pièce<input name="titre" required minlength="2" maxlength="90" value="${esc(p.titre)}" placeholder="Alternateur"></label>
-  <div class="duo"><label class="champ">Prix hors taxes, en euros<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label></div>
+  <div class="duo"><label class="champ">Prix de vente HT<input name="prix" required inputmode="decimal" value="${p.prix == null ? '' : String(p.prix).replace('.', ',')}"></label><label class="champ">Prix d’origine HT<input name="prix_origine" inputmode="decimal" value="${p.prix_origine == null ? '' : String(p.prix_origine).replace('.', ',')}"></label></div>
+  <p class="petit">Le prix d’origine est le vrai prix de la pièce neuve. Laissez vide si vous ne le connaissez pas.</p>
+  <label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
   <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="3" maxlength="800" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea></label>
@@ -97,6 +102,11 @@ boite.addEventListener('submit', async e => {
   for (const k in v) if (typeof v[k] === 'string') v[k] = v[k].trim();
   err.textContent = ''; const champ = f.id === 'piece' ? 'prix' : 'montant'; v[champ] = montant(v[champ]);
   if (Number.isNaN(v[champ]) || champ === 'montant' && !v.montant) return void (err.textContent = 'Écrivez le montant en chiffres, par exemple 12,50.');
+  if (f.id === 'piece') {
+    v.prix_origine = v.prix_origine ? montant(v.prix_origine) : null;
+    if (Number.isNaN(v.prix_origine)) return void (err.textContent = 'Écrivez le prix d’origine en chiffres, ou laissez vide.');
+    if (v.prix_origine !== null && v.prix_origine <= v.prix) return void (err.textContent = 'Le prix d’origine doit être plus haut que le prix de vente.');
+  }
   if (f.id === 'piece' && v.titre.length < 2 || f.id === 'depense' && !v.libelle) return void (err.textContent = 'Il manque le nom.');
   if (b.disabled) return; b.disabled = true;
   try {

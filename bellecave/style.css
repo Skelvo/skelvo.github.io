@@ -60,7 +60,14 @@ h1 span{display:block;color:#aaa59d;font-size:.78em;font-weight:400;margin-top:.
 .dessin{height:62%;fill:none;stroke:#a5a099;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .carte h3{font-size:21px;font-weight:500;margin-top:12px}
 .carte p{color:var(--doux);font-size:16px;overflow-wrap:anywhere}.auto b{color:var(--encre);font-weight:600;white-space:nowrap}
-.ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:12px}
+.remise{background:var(--minium);color:#fff;font-weight:600;border-radius:5px;padding:3px 9px;font-size:16px;line-height:1.3;white-space:nowrap}.image .remise{position:absolute;left:10px;top:10px}
+s{color:var(--doux)}.prix s{display:block;font-size:17px;font-weight:400;margin-bottom:5px}.gros{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.gros s{font-size:20px;font-weight:400}.gros .remise{align-self:center}
+.jours{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.jours legend{font-weight:600;font-size:15px;padding:0 0 5px}
+.jours label{position:relative;cursor:pointer}.jours input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:inherit}
+.jours span{display:grid;justify-items:center;padding:9px 2px;border:1px solid #8a8a8a;border-radius:8px;background:var(--fond);line-height:1.25}.jours b{font-size:27px;font-weight:600}.jours small{font-size:13.5px;color:var(--doux)}
+.jours input:checked+span{background:var(--minium);border-color:#fff}.jours input:checked+span small{color:#fff}.jours input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.jours .ferme{cursor:default}.jours .ferme span{border-color:var(--trait);background:none;color:#8f8b85}.jours .ferme b{text-decoration:line-through}
+.ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-top:auto;padding-top:12px}
 .prix{font-size:27px;font-weight:500;line-height:1}.prix small,.gros small{font-size:.55em;font-weight:500;color:var(--doux)}
 .aller{background:var(--minium);color:#fff;font-weight:500;border-radius:6px;padding:8px 22px}@media(hover:hover){.carte:hover .aller{background:#d3141d}}
 .prise .image img{opacity:.4}.prise .prix{color:#a5a099}.prise .aller,.prise:hover .aller{background:none;color:var(--doux);padding-inline:0}
