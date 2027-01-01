@@ -1,5 +1,5 @@
 // Lecture d'un code-barres, puis recherche de sa référence dans Scanette (lecture seule).
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=13';
 
 // Familles de références reconnues : [débuts du code-barres, forme de la référence, marque, type de pièce, catégorie].
 // Seulement les familles connues ; tout reste à relire avant de publier.
@@ -19,17 +19,23 @@ export const famille = (code, ref) => {
   return f ? { marque: f[2], titre: f[3] || '', categorie: f[4] || '' } : {};
 };
 export const estCode = t => /^\d{12,14}$/.test(String(t).replace(/\s/g, ''));
-export async function chercherCode(code) { // renvoie la référence, ou null si Scanette ne la connaît pas
+export async function chercherCode(code, copie) { // Scanette d'abord, puis notre copie ; null si le code est inconnu
   const nu = code.replace(/^0+/, ''), formes = [...new Set([code, nu, nu.padStart(12, '0'), nu.padStart(13, '0')])];
+  let panne = false;
+  try {
   const r = await fetch(`${CONFIG.scanette.base}/rest/v1/catalog?select=ref&limit=1&code=in.(${formes.join(',')})`, { headers: { apikey: CONFIG.scanette.cle }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error('scanette');
-  return (await r.json())[0]?.ref || null;
+  const ref = (await r.json())[0]?.ref; if (ref) return ref;
+  } catch { panne = true; }
+  const ref = await copie(formes).catch(() => null);
+  if (!ref && panne) throw new Error('scanette');
+  return ref;
 }
 
 let flux = null, tour = 0;
 export function arreter() { tour++; flux?.getTracks().forEach(t => t.stop()); flux = null; }
 const charger = () => window.ZXing ? Promise.resolve() : new Promise((ok, non) => {
-  const s = document.createElement('script'); s.src = 'zxing.js?v=12'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('lecteur')); }; document.head.append(s);
+  const s = document.createElement('script'); s.src = 'zxing.js?v=13'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('lecteur')); }; document.head.append(s);
 });
 export async function scanner(video, trouve) { // appelle trouve(code) une seule fois
   arreter(); const moi = tour, pret = charger(); pret.catch(() => { });

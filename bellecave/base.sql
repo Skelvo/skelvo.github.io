@@ -295,5 +295,93 @@ grant execute on function public.bcv_cle_alerte(), public.bcv_alerter(text,text,
 alter table public.bcv_pieces drop constraint bcv_pieces_vehicule_check;
 alter table public.bcv_pieces add constraint bcv_pieces_vehicule_check check (char_length(vehicule) <= 6000);
 
+-- ---------- Mise à jour 6 : remplissage des fiches par Claude ----------
+-- Il faut aussi une ligne 'remplir_url' dans bcv_interne (adresse de la tâche Claude) ; la clé se range depuis l'espace équipe.
+-- Copie des codes-barres de Scanette
+create table public.bcv_catalogue (code text primary key check (char_length(code) <= 40), ref text not null check (char_length(ref) <= 80));
+create index bcv_catalogue_ref on public.bcv_catalogue (ref);
+alter table public.bcv_catalogue enable row level security;
+revoke all on public.bcv_catalogue from anon, authenticated;
+grant select on public.bcv_catalogue to authenticated;
+create policy "equipe lit le catalogue" on public.bcv_catalogue for select to authenticated using ((select public.bcv_est_equipe()));
+
+-- Fiches cherchées par Claude, une fois par référence
+create table public.bcv_fiches (
+  cle text primary key, ref text not null, marque text not null default '', code text not null default '',
+  etat text not null default 'attente' check (etat in ('attente','fait','rien')),
+  titre text not null default '', categorie text not null default '', vehicule text not null default '' check (char_length(vehicule) <= 6000),
+  sure boolean not null default false, remarque text not null default '', sources text[] not null default '{}',
+  essais int not null default 0, prise_le timestamptz, demande_le timestamptz not null default now(), fait_le timestamptz);
+alter table public.bcv_fiches enable row level security;
+revoke all on public.bcv_fiches from anon, authenticated;
+
+create function public.bcv_reveiller() returns text language plpgsql security definer set search_path to '' as $$
+declare j text; u text;
+begin
+  select trim(decrypted_secret) into j from vault.decrypted_secrets where name = 'bcv_remplir';
+  select valeur into u from public.bcv_interne where nom = 'remplir_url';
+  if coalesce(j, '') = '' or coalesce(u, '') = '' then return 'sans_cle'; end if;
+  insert into public.bcv_interne (nom, valeur) values ('remplir_reveil', now()::text)
+    on conflict (nom) do update set valeur = excluded.valeur where public.bcv_interne.valeur::timestamptz < now() - interval '4 minutes';
+  if not found then return 'demande'; end if;
+  perform net.http_post(url := u, headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || j, 'anthropic-version', '2023-06-01', 'anthropic-beta', 'experimental-cc-routine-2026-04-01'), body := '{}'::jsonb, timeout_milliseconds := 30000);
+  return 'demande';
+end $$;
+
+create function public.bcv_fiche(p_ref text, p_marque text default '', p_code text default '', p_chercher boolean default false) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare r text := upper(regexp_replace(coalesce(p_ref, ''), '[^A-Za-z0-9]', '', 'g')); m text := upper(regexp_replace(coalesce(p_marque, ''), '[^A-Za-z0-9]', '', 'g')); c text := coalesce(p_code, ''); k text; f public.bcv_fiches; s text := 'demande';
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  if char_length(r) < 3 or char_length(r) > 40 then return null; end if;
+  if c !~ '^[0-9]{8,14}$' then c := ''; end if;
+  k := r || '|' || m;
+  select * into f from public.bcv_fiches where cle in (k, r || '|') or (c <> '' and code = c) order by (etat = 'fait') desc, (cle = k) desc limit 1;
+  if p_chercher and (f.cle is null or (f.etat = 'rien' and f.fait_le < now() - interval '1 hour')) then
+    if (select count(*) from public.bcv_fiches where demande_le > now() - interval '1 day') >= 80 then return jsonb_build_object('etat', 'trop'); end if;
+    insert into public.bcv_fiches (cle, ref, marque, code) values (coalesce(f.cle, k), left(trim(p_ref), 80), left(trim(coalesce(p_marque, '')), 60), c)
+      on conflict (cle) do update set etat = 'attente', essais = 0, prise_le = null, demande_le = now() returning * into f;
+  end if;
+  if f.cle is null then return null; end if;
+  if f.etat = 'attente' then
+    if f.essais >= 3 and f.prise_le < now() - interval '6 minutes' then update public.bcv_fiches set etat = 'rien', fait_le = now() where cle = f.cle returning * into f;
+    else s := public.bcv_reveiller(); end if;
+  end if;
+  return jsonb_build_object('etat', f.etat, 'titre', f.titre, 'marque', f.marque, 'categorie', f.categorie, 'vehicule', f.vehicule, 'sure', f.sure, 'remarque', f.remarque, 'sources', f.sources, 'reveil', s);
+end $$;
+
+-- Pour la tâche Claude seulement
+create function public.bcv_fiches_a_faire() returns json language plpgsql security definer set search_path to '' as $$
+declare j json;
+begin
+  with p as (select cle from public.bcv_fiches where etat = 'attente' and essais < 3 and (prise_le is null or prise_le < now() - interval '6 minutes') order by demande_le limit 8 for update skip locked),
+  u as (update public.bcv_fiches f set prise_le = now(), essais = f.essais + 1 from p where f.cle = p.cle returning f.cle, f.ref, f.marque, f.code)
+  select json_agg(json_build_object('cle', cle, 'ref', ref, 'marque', marque, 'codes_barres', coalesce(nullif(code, ''), (select string_agg(c.code, ', ') from (select code from public.bcv_catalogue where bcv_catalogue.ref = u.ref limit 3) c)))) into j from u;
+  return j;
+end $$;
+create function public.bcv_fiche_ranger(p_cle text, p_titre text, p_marque text, p_categorie text, p_vehicule text, p_sure boolean, p_remarque text, p_sources text[]) returns boolean language plpgsql security definer set search_path to '' as $$
+begin
+  update public.bcv_fiches set etat = case when coalesce(p_titre, '') = '' and coalesce(p_vehicule, '') = '' then 'rien' else 'fait' end,
+    titre = left(coalesce(p_titre, ''), 90), marque = coalesce(nullif(left(p_marque, 60), ''), marque),
+    categorie = case when p_categorie in ('freinage','moteur','filtration','suspension','electricite','eclairage','carrosserie') then p_categorie else '' end,
+    vehicule = left(coalesce(p_vehicule, ''), 6000), sure = coalesce(p_sure, false), remarque = left(coalesce(p_remarque, ''), 500),
+    sources = (select coalesce(array_agg(x), '{}') from (select x from unnest(p_sources) x where x ~ '^https://[^ "<>]+$' limit 5) q), fait_le = now()
+  where cle = p_cle and etat = 'attente';
+  return found;
+end $$;
+
+-- La clé qui réveille la tâche : rangée par l'équipe, jamais relue par l'appli
+create function public.bcv_cle_remplir(p_cle text default null) returns boolean language plpgsql security definer set search_path to '' as $$
+declare i uuid;
+begin
+  if not public.bcv_est_equipe() then raise exception 'bcv_interdit'; end if;
+  select id into i from vault.secrets where name = 'bcv_remplir';
+  if p_cle is null then return i is not null; end if;
+  if trim(p_cle) !~ '^sk-ant-oat[0-9A-Za-z_-]+$' or char_length(trim(p_cle)) not between 30 and 400 then raise exception 'bcv_cle'; end if;
+  if i is null then perform vault.create_secret(trim(p_cle), 'bcv_remplir'); else perform vault.update_secret(i, trim(p_cle)); end if;
+  return true;
+end $$;
+revoke all on function public.bcv_reveiller(), public.bcv_fiches_a_faire(), public.bcv_fiche_ranger(text, text, text, text, text, boolean, text, text[]), public.bcv_fiche(text, text, text, boolean), public.bcv_cle_remplir(text) from public, anon, authenticated;
+grant execute on function public.bcv_fiche(text, text, text, boolean), public.bcv_cle_remplir(text) to authenticated;
+
 -- Ensuite : créer le compte commun de l'équipe (Authentication > Users), puis
 -- insert into public.bcv_equipe select id from auth.users where email = '…';

@@ -1,5 +1,5 @@
 // Accès aux données : Supabase si config.js est rempli, sinon mode essai (navigateur).
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=13';
 export const ESSAI = !CONFIG.base || new URLSearchParams(location.search).has('essai'); // ?essai : démonstration sans compte
 if (ESSAI && CONFIG.base) document.querySelectorAll('a[href="./"],a[href="equipe.html"]').forEach(a => { a.href += '?essai'; });
 export const CATEGORIES = { freinage: 'Freinage', moteur: 'Moteur', filtration: 'Filtration', suspension: 'Suspension', electricite: 'Électricité', eclairage: 'Éclairage', carrosserie: 'Carrosserie', autre: 'Autre' };
@@ -34,6 +34,7 @@ export function ferie(d) {
 export const fermeture = d => ferie(d) ? 'Férié' : (CONFIG.fermetures || []).includes(cleJour(d)) ? 'Fermé' : '';
 
 const ERREURS = {
+  bcv_cle: 'Cette clé n’a pas la bonne forme. Elle commence par sk-ant-oat.',
   bcv_prise: 'Cette pièce vient d’être réservée par un autre garage.',
   bcv_trop: 'Trop de réservations en cours. Appelez le comptoir.',
   bcv_heure: 'Cette heure de passage n’est plus possible. Choisissez-en une autre.',
@@ -93,6 +94,9 @@ const nuage = {
   garder: id => prive('rest/v1/rpc/bcv_garder', { method: 'POST', body: JSON.stringify({ p_piece: id }) }),
   cleAlerte: () => prive('rest/v1/rpc/bcv_cle_alerte', { method: 'POST', body: '{}' }),
   alerter: (a, essai) => prive('rest/v1/rpc/bcv_alerter', { method: 'POST', body: JSON.stringify({ p_endpoint: a.endpoint, p_p256dh: a.keys.p256dh, p_auth: a.keys.auth, p_essai: essai }) }),
+  fiche: (ref, marque, code, chercher) => prive('rest/v1/rpc/bcv_fiche', { method: 'POST', body: JSON.stringify({ p_ref: ref, p_marque: marque, p_code: code || '', p_chercher: !!chercher }) }),
+  cleRemplir: cle => prive('rest/v1/rpc/bcv_cle_remplir', { method: 'POST', body: JSON.stringify({ p_cle: cle ?? null }) }),
+  referenceDe: async formes => (await prive(`rest/v1/bcv_catalogue?select=ref&limit=1&code=in.(${formes.join(',')})`))[0]?.ref || null,
   taire: endpoint => prive('rest/v1/rpc/bcv_taire', { method: 'POST', body: JSON.stringify({ p_endpoint: endpoint }) }),
   async equipe() {
     const [pieces, reservations, depenses] = await Promise.all([
@@ -152,6 +156,7 @@ const essai = {
   supprimer: async p => change(d => { d.pieces = d.pieces.filter(x => x.id !== p.id); d.reservations = d.reservations.filter(r => r.piece_id !== p.id); }),
   photo: blob => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = non; r.readAsDataURL(blob); }),
   effacerPhotos: async () => { },
+  fiche: async () => null, cleRemplir: async () => false, referenceDe: async () => null,
   depenser: async x => change(d => { d.depenses.unshift({ id: crypto.randomUUID(), cree_le: new Date().toISOString(), ...x }); }),
   annulerDepense: async id => change(d => { d.depenses = d.depenses.filter(x => x.id !== id); }),
 };

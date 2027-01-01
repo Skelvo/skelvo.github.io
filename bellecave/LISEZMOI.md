@@ -33,3 +33,9 @@ Les images du dossier `3d/` sont des rendus faits pour ce site, sans crédit à 
 ## Scan des codes-barres
 
 `scan.js` lit le code avec l'appareil photo (`zxing.js`, bibliothèque ZXing, licence Apache 2.0), puis cherche sa référence dans la table `catalog` de Scanette, sans rien y écrire. La marque et le type sont déduits de la référence pour quelques familles connues. Scanette ne contient ni les véhicules ni les prix.
+
+## Remplissage par Claude
+
+Après un scan, ou avec le bouton « Remplir avec Claude », l'appli demande une fiche (`bcv_fiche`). La base réveille alors une tâche Claude, qui cherche la pièce sur internet et range le résultat dans `bcv_fiches`. Une référence n'est cherchée qu'une fois. Rien n'est publié sans relecture. La tâche a besoin du connecteur Supabase et d'un déclencheur API ; sa clé se colle une fois dans l'espace équipe et l'appli ne peut pas la relire.
+
+`bcv_catalogue` est une copie des codes-barres de Scanette, faite le 1er janvier 2027. Elle sert quand Scanette ne répond pas.

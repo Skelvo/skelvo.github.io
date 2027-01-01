@@ -1,6 +1,6 @@
-import { CONFIG } from './config.js?v=12';
-import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=12';
-import { scanner, arreter, chercherCode, famille, estCode } from './scan.js?v=12';
+import { CONFIG } from './config.js?v=13';
+import { api, ESSAI, CATEGORIES, esc, euros, reduction, vehicules, visuel, urlPhoto } from './donnees.js?v=13';
+import { scanner, arreter, chercherCode, famille, estCode } from './scan.js?v=13';
 const $ = s => document.querySelector(s), boite = $('#boite');
 let d = { pieces: [], reservations: [], depenses: [] }, onglet = 'reserve', photos = [], nouvelles = [], edite = null, minuteur;
 const ETATS = { neuf: 'Neuve', occasion: 'Occasion' };
@@ -46,6 +46,21 @@ $('#alertes').addEventListener('click', async e => {
     }
   } catch (x) { x.code === 'session' ? souci(x) : mot(x.name === 'Error' ? x.message : 'Les alertes n’ont pas pu être activées. Réessayez.'); }
   alertes();
+});
+/* ---------- Remplissage par Claude : la clé ne se range qu'une fois, l'appli ne peut pas la relire ---------- */
+const TACHE = 'https://claude.ai/code/routines/trig_01V8zs9cnkzMJf978dwVTfaV';
+let remplir = false;
+async function remplissage() {
+  const z = $('#remplissage'); z.hidden = true; remplir = false;
+  if (ESSAI || !api.connecte()) return;
+  try { remplir = await api.cleRemplir(); } catch { return; }
+  z.hidden = remplir; if (remplir) return;
+  z.innerHTML = `<form class="cle" id="cle"><h2>Remplir les fiches automatiquement</h2><p>Ouvrez <a href="${TACHE}" target="_blank" rel="noopener">la tâche Claude</a>, ajoutez-lui Supabase et un déclencheur API, puis collez ici la clé créée.</p><label class="champ">Clé<input name="cle" type="password" required autocomplete="off"></label><p class="erreur" role="alert"></p><button class="bouton">Enregistrer la clé</button></form>`;
+}
+$('#remplissage').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true;
+  try { await api.cleRemplir(f.cle.value.trim()); mot('Clé enregistrée. Les fiches peuvent se remplir.'); remplissage(); }
+  catch (x) { if (x.code === 'session') return souci(x); f.querySelector('.erreur').textContent = x.message; b.disabled = false; }
 });
 if (POSSIBLE) navigator.serviceWorker.addEventListener('message', () => relire());
 
@@ -103,9 +118,34 @@ const ranger = t => {
 };
 function lienRecherche() {
   const f = $('#piece'), ref = f.reference.value.trim(), a = $('#chercher-ref');
-  a.hidden = !ref;
+  a.hidden = !ref; $('#claude').hidden = !remplir || cleRef(ref).length < 3 || attente;
   a.href = 'https://www.google.com/search?q=' + encodeURIComponent(`"${ref}" ${f.marque.value.trim()} ${f.titre.value.trim()} véhicules compatibles`.replace(/\s+/g, ' '));
   $('#aide-ref').textContent = ref ? 'Ouvrez une fiche (Norauto, Oscaro, site de la marque…), vérifiez que la référence est la même, copiez la liste des véhicules et collez-la dessous.' : 'Écrivez la référence pour chercher ses véhicules sur internet.';
+}
+let attente = null, deduit = '', codeLu = '';
+function finAttente() { clearTimeout(attente); attente = null; }
+async function remplirAvecClaude(chercher, debut = Date.now(), marque = $('#piece').marque.value.trim()) { // chercher : false = lire une fiche déjà prête
+  const f = $('#piece'), z = $('#fiche'), ref = f.reference.value.trim();
+  const memes = () => f.isConnected && boite.open && f.reference.value.trim() === ref;
+  if (!remplir || cleRef(ref).length < 3) return;
+  finAttente(); if (chercher) { attente = -1; lienRecherche(); z.textContent = 'Claude cherche cette pièce, environ deux minutes. Vous pouvez continuer à remplir, ou enregistrer et revenir plus tard.'; }
+  let q; try { q = await api.fiche(ref, marque, codeLu, chercher); } catch (x) { if (!f.isConnected) return; finAttente(); lienRecherche(); if (x.code === 'session') return souci(x); if (chercher) z.textContent = 'La recherche n’a pas pu partir. Réessayez.'; return; }
+  if (!memes()) { attente = null; return; }
+  if (!q) { finAttente(); return lienRecherche(); }
+  if (q.etat === 'attente' && q.reveil !== 'sans_cle' && Date.now() - debut < 12 * 60000) {
+    z.textContent = 'Claude cherche cette pièce, environ deux minutes. Vous pouvez continuer à remplir, ou enregistrer et revenir plus tard.';
+    attente = setTimeout(() => { if (memes()) remplirAvecClaude(false, debut, marque); else attente = null; }, 7000); return lienRecherche();
+  }
+  finAttente(); lienRecherche();
+  if (q.etat === 'attente') return z.textContent = 'Toujours pas de réponse. La fiche se remplira quand vous rouvrirez cette pièce, ou cherchez à la main.';
+  if (q.etat === 'trop') return z.textContent = 'Trop de recherches aujourd’hui. Réessayez demain.';
+  if (q.etat === 'rien') return z.textContent = `Claude n’a rien trouvé de fiable. ${q.remarque} Cherchez à la main.`.replace('  ', ' ');
+  if (q.titre && (!f.titre.value.trim() || f.titre.value === deduit)) f.titre.value = q.titre;
+  if (!f.marque.value.trim()) f.marque.value = q.marque;
+  if (f.categorie.value === 'autre' && q.categorie) f.categorie.value = q.categorie;
+  const mis = q.vehicule && !f.vehicule.value.trim(); if (mis) { f.vehicule.value = q.vehicule; $('#compte-vehicules').textContent = `${q.vehicule.split('\n').length} véhicules trouvés par Claude. Relisez-les avant de publier.`; }
+  const liens = q.sources.filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join(' ');
+  z.innerHTML = `<p><b>${q.sure && q.vehicule ? 'Fiche trouvée, sources d’accord.' : q.vehicule ? 'Fiche trouvée, à vérifier.' : 'Pièce reconnue, mais véhicules non trouvés.'}</b> ${esc(q.remarque)}</p>${q.vehicule && !mis ? '<p>Vos véhicules n’ont pas été changés.</p>' : ''}${liens ? `<p>Sources : ${liens}</p>` : ''}`;
 }
 function finScan() { arreter(); const c = $('#camera'); if (c) { c.hidden = true; $('#scanner').hidden = false; } }
 async function demarrerScan() {
@@ -118,13 +158,14 @@ async function demarrerScan() {
 }
 async function parCode(code) {
   const f = $('#piece'), z = $('#reprise'); z.textContent = `Code ${code} : recherche…`;
-  let ref; try { ref = await chercherCode(code); } catch { if (f.isConnected) z.textContent = `Code ${code} lu, mais Scanette ne répond pas. Écrivez la référence.`; return; }
+  let ref; try { ref = await chercherCode(code, api.referenceDe); } catch { if (f.isConnected) z.textContent = `Code ${code} lu, mais Scanette ne répond pas. Écrivez la référence.`; return; }
   if (!f.isConnected) return;
   if (!ref) { if (estCode(f.reference.value)) f.reference.value = ''; lienRecherche(); z.textContent = `Le code ${code} n’est pas dans Scanette. Écrivez la référence de l’étiquette.`; return; }
   f.reference.value = ref; reprendre(); const connue = z.textContent, q = famille(code, ref);
   for (const c of ['titre', 'marque']) if (!f[c].value.trim() && q[c]) f[c].value = q[c];
   if (f.categorie.value === 'autre' && q.categorie) f.categorie.value = q.categorie;
-  lienRecherche(); z.textContent = connue || `Référence trouvée : ${ref}. ${q.titre ? 'Le nom et la marque sont déduits de la référence, vérifiez-les.' : q.marque ? 'La marque est déduite du code-barres, vérifiez-la.' : 'Complétez le nom et la marque.'}`;
+  deduit = q.titre || ''; codeLu = code; lienRecherche(); z.textContent = connue || `Référence trouvée : ${ref}. ${q.titre ? 'Le nom et la marque sont déduits de la référence, vérifiez-les.' : q.marque ? 'La marque est déduite du code-barres, vérifiez-la.' : 'Complétez le nom et la marque.'}`;
+  if (!f.vehicule.value.trim()) remplirAvecClaude(true);
 }
 function reprendre() { // même référence déjà saisie : on remplit seulement les cases vides
   const f = $('#piece'), k = cleRef(f.reference.value), z = $('#reprise'); z.textContent = '';
@@ -158,11 +199,12 @@ function formulaire(p) {
   <label class="champ">État<select name="etat">${options(ETATS, p.etat)}</select></label>
   <div class="duo"><label class="champ">Catégorie<select name="categorie">${options(CATEGORIES, p.categorie)}</select></label><label class="champ">Marque<input name="marque" maxlength="60" value="${esc(p.marque)}"></label></div>
   <label class="champ">Référence<input name="reference" maxlength="80" value="${esc(p.reference)}" autocapitalize="characters" autocomplete="off"></label>
-  <div class="aide"><a class="bouton clair" id="chercher-ref" target="_blank" rel="noopener" hidden>Chercher les véhicules sur internet</a><p class="petit" id="aide-ref">Écrivez la référence pour chercher ses véhicules sur internet.</p></div>
+  <div class="aide"><button type="button" class="bouton clair" id="claude" hidden>Remplir avec Claude</button><div class="fiche" id="fiche" role="status"></div><a class="bouton clair" id="chercher-ref" target="_blank" rel="noopener" hidden>Chercher les véhicules sur internet</a><p class="petit" id="aide-ref">Écrivez la référence pour chercher ses véhicules sur internet.</p></div>
   <label class="champ">Véhicules compatibles<textarea name="vehicule" rows="5" placeholder="Un véhicule par ligne : modèle, moteur, années">${esc(p.vehicule)}</textarea><small id="compte-vehicules">Collez ici la liste copiée, elle se range toute seule. Relisez-la.</small></label>
   <label class="champ">À savoir<textarea name="notes" rows="3" maxlength="800">${esc(p.notes)}</textarea><small>Défaut, carton abîmé, élément manquant.</small></label>
   <p class="erreur" role="alert"></p><button class="bouton">${edite ? 'Enregistrer' : 'Mettre en vente'}</button></form>`;
-  montrerPhotos(); lienRecherche(); boite.showModal();
+  finAttente(); deduit = codeLu = ''; montrerPhotos(); lienRecherche(); boite.showModal();
+  if (edite && !edite.vehicule && edite.reference) remplirAvecClaude(false);
 }
 function depense() {
   boite.innerHTML = `<form class="formulaire" id="depense"><div class="tete"><h2 id="titre-boite">Noter une dépense</h2><button type="button" class="fermer" data-fermer>Fermer</button></div>
@@ -172,15 +214,16 @@ function depense() {
 }
 const montant = t => { const n = t.replace(/[\s€]/g, '').replace(',', '.'); return /^\d{1,6}(\.\d{1,2})?$/.test(n) ? Number(n) : NaN; };
 
-boite.addEventListener('close', () => { arreter(); if (nouvelles.length) api.effacerPhotos(nouvelles).catch(() => { }); nouvelles = []; });
+boite.addEventListener('close', () => { arreter(); finAttente(); if (nouvelles.length) api.effacerPhotos(nouvelles).catch(() => { }); nouvelles = []; });
 boite.addEventListener('click', e => {
   if (e.target.closest('[data-fermer]')) boite.close();
   if (e.target.id === 'scanner') demarrerScan();
+  if (e.target.id === 'claude') remplirAvecClaude(true);
   if (e.target.id === 'stop-scan') { finScan(); $('#reprise').textContent = ''; }
   const o = e.target.closest('[data-ote]'); if (o) { photos.splice(+o.dataset.ote, 1); montrerPhotos(); }
 });
 boite.addEventListener('change', async e => {
-  if (e.target.name === 'reference') { if (estCode(e.target.value)) return void parCode(e.target.value.replace(/\s/g, '')); reprendre(); lienRecherche(); return; }
+  if (e.target.name === 'reference') { if (estCode(e.target.value)) return void parCode(e.target.value.replace(/\s/g, '')); codeLu = ''; finAttente(); $('#fiche').textContent = ''; reprendre(); lienRecherche(); return; }
   if (e.target.id !== 'fichiers') return;
   const err = boite.querySelector('.erreur'), b = boite.querySelector('button.bouton'), l = [...e.target.files], place = 4 - photos.length, f = e.target.form;
   err.textContent = l.length > place ? '4 photos au maximum : les suivantes sont laissées de côté.' : '';
@@ -235,14 +278,14 @@ $('#ajouter').addEventListener('click', () => formulaire());
 $('#depenser').addEventListener('click', depense);
 $('#sortir').addEventListener('click', async () => {
   try { const a = await Promise.race([abonnement(), new Promise(r => setTimeout(r, 1500))]); if (a) { await api.taire(a.endpoint); await a.unsubscribe(); } } catch { } // plus d'alerte sur un téléphone déconnecté
-  api.deconnexion(); d = { pieces: [], reservations: [], depenses: [] }; $('#lignes').replaceChildren(); entree(); alertes(); });
+  api.deconnexion(); d = { pieces: [], reservations: [], depenses: [] }; $('#lignes').replaceChildren(); entree(); alertes(); remplissage(); });
 $('#connexion').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button'), err = f.querySelector('.erreur'); err.textContent = ''; b.disabled = true;
-  try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); alertes(); await charger(); } catch (x) { err.textContent = x.message; }
+  try { await api.connexion(f.email.value.trim(), f.passe.value); f.reset(); entree(); alertes(); remplissage(); await charger(); } catch (x) { err.textContent = x.message; }
   b.disabled = false;
 });
 $('#essai').hidden = !ESSAI; $('#demo').hidden = !CONFIG.maquette;
 if (entree()) charger();
-alertes();
+alertes(); remplissage();
 const relire = () => { if (!document.hidden && !boite.open && api.connecte()) charger(); };
 setInterval(relire, 60000); document.addEventListener('visibilitychange', relire);
